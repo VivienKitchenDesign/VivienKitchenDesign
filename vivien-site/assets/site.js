@@ -31,10 +31,14 @@
     d.querySelectorAll('.lang button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.l === l); });
     try { localStorage.setItem('vl', l); } catch (e) {}
   }
-  d.querySelectorAll('.lang button').forEach(function (b) { b.onclick = function () { setLang(b.dataset.l); }; });
-  var saved = 'zh';
-  try { saved = localStorage.getItem('vl') || 'zh'; } catch (e) {}
-  if (saved !== 'zh') setLang(saved);
+  // Single-file version: buttons switch language in place. The multi-page site has real links
+  // (/, /en/, /ms/) and no dictionary, so this part does nothing there.
+  if (window.T) {
+    d.querySelectorAll('.lang button').forEach(function (b) { b.onclick = function () { setLang(b.dataset.l); }; });
+    var saved = 'zh';
+    try { saved = localStorage.getItem('vl') || 'zh'; } catch (e) {}
+    if (saved !== 'zh') setLang(saved);
+  }
   function lang() { return (h.lang || 'zh').slice(0, 2); }
 
   /* ---------- Portfolio filter + lightbox ---------- */

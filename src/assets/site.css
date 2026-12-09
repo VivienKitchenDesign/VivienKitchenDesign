@@ -307,3 +307,18 @@ img{max-width:100%;height:auto}
 html:not([lang^="zh"]) .tag.zh{display:none}
 .hero h1{max-width:760px}
 @media (max-width:560px){.wrap,.bar{padding-left:16px;padding-right:16px}.ar{padding-left:16px;padding-right:16px}}
+/* language links (multi-page site) */
+.lang a{border-radius:999px;padding:7px 14px;font-weight:700;font-size:13px;background:var(--surface);color:var(--ink);text-decoration:none;line-height:1.4}
+.lang a[aria-current="page"]{background:var(--ink);color:var(--bg)}
+@media (max-width:560px){.lang a{padding:6px 10px}}
+/* article author line */
+.ar .byline{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:-12px 0 24px;font:500 14px/1.5 "Segoe UI","PingFang SC",sans-serif;color:#6b5a48}
+.ar .byline b{color:#2d2119}
+/* header fits English / Malay labels */
+.bar{max-width:1200px}
+nav{gap:18px}
+nav a,.lang a,.lang button,.navcta{white-space:nowrap}
+@media (max-width:1180px){.logo small{display:none}}
+@media (max-width:1000px){nav{gap:12px;font-size:13px}}
+@media (max-width:900px){nav{display:none}}
+.ar .byline{font-size:14px;line-height:1.5;margin:0 0 26px;color:#6b5a48}

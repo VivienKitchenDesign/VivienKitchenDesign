@@ -2,13 +2,18 @@
 
     py tools/build.py
 
-Edit files in src/ (page.html, assets/*.css|js, images/), then run this. It writes:
-  vivien-site/           multi-page site to upload (index.html + one page per article)
-  vivien-kitchen.html    single-file version (images embedded, articles open by #hash)
+Edit files in src/ (page.html, assets/*, images/), then run this. It writes:
+  vivien-site/           site to upload:
+      index.html + 7 article pages   中文 (root)
+      en/ ...                        English  (same file names)
+      ms/ ...                        Bahasa Malaysia (same file names)
+  vivien-kitchen.html    single-file version (images embedded, JS language switch, articles open by #hash)
   vivien-site.zip        zip of vivien-site/
-and runs the content checks (JSON-LD, FAQ sync, banned words, untranslated Chinese).
+and runs the content checks (JSON-LD, FAQ sync, banned words, untranslated Chinese, links).
+Each language page has its text already in the HTML (no JavaScript needed), its own title,
+description, canonical URL and JSON-LD, and hreflang links to the other two versions.
 """
-import base64, datetime, html, json, mimetypes, os, re, shutil, sys, zipfile
+import base64, datetime, html, json, mimetypes, os, posixpath, re, shutil, sys, zipfile
 from html.parser import HTMLParser
 
 # ---- change this ONE line when the domain is final ----
@@ -19,32 +24,50 @@ SRC = os.path.join(ROOT, 'src')
 OUT = os.path.join(ROOT, 'vivien-site')
 TODAY = datetime.date.today().isoformat()
 PUBLISHED = '2026-12-09'
+GBP = 'https://share.google/V02xVsikqAYp1PIn1'
 
+LANGS = ['zh', 'en', 'ms']                       # zh lives at the root, the others in /en/ and /ms/
+DIR = {'zh': '', 'en': 'en/', 'ms': 'ms/'}
+HTML_LANG = {'zh': 'zh-CN', 'en': 'en', 'ms': 'ms'}
+HREFLANG = {'zh': 'zh', 'en': 'en', 'ms': 'ms'}
+OG_LOCALE = {'zh': 'zh_CN', 'en': 'en_MY', 'ms': 'ms_MY'}
+LABEL = {'zh': '中文', 'en': 'English', 'ms': 'Malay'}
+IX = {'en': 0, 'ms': 1}
+HOME_NAME = {'zh': '首页', 'en': 'Home', 'ms': 'Laman Utama'}
+HOME_DESC = {
+    'zh': 'Vivien 铝橱设计（CM Kitchen Design）：新山直营工厂蜂巢铝橱柜，木纹质感，防水、耐用、不怕白蚁、不含甲醛。服务新山与新加坡，免费咨询与第一版设计建议。',
+    'en': 'Vivien Aluminium Kitchen (CM Kitchen Design): direct-factory honeycomb aluminium kitchen cabinets in Johor Bahru, with a wood-grain feel, waterproof, termite-proof and formaldehyde-free. Serving Johor Bahru and Singapore. Free consultation.',
+    'ms': 'Vivien Kabinet Aluminium (CM Kitchen Design): kabinet dapur aluminium honeycomb kilang terus di Johor Bahru, rasa urat kayu, kalis air, tahan anai-anai dan bebas formaldehid. Melayani Johor Bahru dan Singapura. Konsultasi percuma.',
+}
+
+# (route id, file name, English SEO title, English meta description)
 ARTICLES = [
     ('honeycomb', 'honeycomb-aluminium-cabinet.html',
-     'Honeycomb Aluminium Kitchen Cabinet Johor Bahru｜蜂巢铝橱柜为什么更适合马来西亚厨房',
+     'Honeycomb Aluminium Kitchen Cabinet Johor Bahru',
      'Why honeycomb aluminium kitchen cabinets suit humid Malaysian kitchens: waterproof, termite-proof and formaldehyde-free. A guide from Vivien Aluminium Kitchen, Johor Bahru and Singapore.'),
     ('bespoke', 'bespoke-kitchen-cabinet-guide.html',
-     'Custom Kitchen Cabinet Guide for First-Time Renovators JB｜装修小白定制指南',
+     'Custom Kitchen Cabinet Guide for First-Time Renovators JB',
      'First time renovating a kitchen in Johor Bahru or Singapore? What to prepare, the usual process and common mistakes when ordering bespoke kitchen cabinets.'),
     ('layout', 'kitchen-layout-workflow-planning.html',
-     'Kitchen Layout & Workflow Planning Johor Bahru｜厨房动线规划',
+     'Kitchen Layout & Workflow Planning Johor Bahru',
      'Plan a kitchen that works: the work triangle, storage where you use it, lighting and sockets. A practical layout guide for Johor Bahru and Singapore homes.'),
     ('worktop', 'kitchen-worktop-colour-guide.html',
-     'Kitchen Worktop & Cabinet Colour Guide JB｜台面与颜色怎么搭',
+     'Kitchen Worktop & Cabinet Colour Guide JB',
      'How to choose a kitchen worktop material and cabinet colours that stay timeless, with safe colour formulas. A guide for Johor Bahru and Singapore homeowners.'),
     ('jb', 'johor-bahru-overseas-homeowner-kitchen-cabinet.html',
-     'Kitchen Cabinets for Foreign Buyers in Johor Bahru｜外国人新山买房装修橱柜',
+     'Kitchen Cabinets for Foreign Buyers in Johor Bahru',
      'Bought property in Johor Bahru from overseas? How a direct-factory kitchen cabinet company handles remote design, clear quotes and installation for foreign owners.'),
     ('sg', 'singapore-hdb-kitchen-cabinet-pipes-beams.html',
-     'HDB Kitchen Cabinet Singapore: Beams, Gas & Water Pipes｜新加坡 HDB 橱柜',
+     'HDB Kitchen Cabinet Singapore: Beams, Gas & Water Pipes',
      'Designing HDB kitchen cabinets in Singapore around beams, gas pipes and water pipes: measure first, hide pipes while leaving access panels, use water-resistant material.'),
     ('cus', 'custom-cabinet-wardrobe-shoe-tv-vanity.html',
-     'Custom Wardrobe, Shoe Cabinet, TV Console & Vanity JB｜新山全屋定制橱柜',
+     'Custom Wardrobe, Shoe Cabinet, TV Console & Vanity JB',
      'Whole-home custom cabinets in Johor Bahru planned to your budget: kitchen, wardrobe, shoe cabinet, TV console and vanity in honeycomb aluminium. Singapore owners welcome.'),
 ]
 FILE = {a[0]: a[1] for a in ARTICLES}
+FILES = ['index.html'] + [a[1] for a in ARTICLES]
 BANNED = [r'Melaka', r'Malacca', r'马六甲', r'Kuala Lumpur', r'吉隆坡', r'\bKL\b', r'Seremban', r'芙蓉']
+CJK = re.compile(r'[㐀-鿿＀-￯　-〿]')
 
 
 def read(p):
@@ -62,8 +85,15 @@ def load_T():
     body = js[js.index('{'):js.rindex('}') + 1]
     pairs = json.loads(body, object_pairs_hook=lambda p: p)
     keys = [k for k, _ in pairs]
-    dup = {k for k in keys if keys.count(k) > 1}
-    return dict(pairs), dup
+    return dict(pairs), {k for k in keys if keys.count(k) > 1}
+
+
+def strip_tags(x):
+    return html.unescape(re.sub(r'<[^>]+>', '', x)).strip()
+
+
+def url_of(lang, f):
+    return f'{DOMAIN}/{DIR[lang]}' + ('' if f == 'index.html' else f)
 
 
 page = read('page.html').replace('{{DOMAIN}}', DOMAIN)
@@ -73,6 +103,7 @@ footer = re.search(r'<footer>.*?</footer>', page, re.S).group(0)
 articles_block = re.search(r'\n<div id="articles">.*?\n</div>\n', page, re.S).group(0)
 art_html = {m.group(1): m.group(0) for m in re.finditer(r'<article class="art" id="(\w+)" hidden>.*?</article>', page, re.S)}
 assert set(art_html) == set(FILE), f'articles in page.html {sorted(art_html)} != build list {sorted(FILE)}'
+faq = re.findall(r'<details class="fa"[^>]*><summary>(.*?)</summary><p>(.*?)</p></details>', page)
 
 
 def link_files(s):
@@ -89,8 +120,120 @@ def to_home(s):
     return re.sub(r'href="#(\w+)"', r'href="index.html#\1"', s)
 
 
-# ---------------- home page ----------------
-index = link_files(page.replace(articles_block, '\n'))
+# ---------------- language helpers ----------------
+def drop_other_langs(s, keep):
+    """Remove <div class="lg" data-l="xx"> blocks (with nested divs) and <span class="lg"> for other languages."""
+    s = re.sub(r'<span class="lg" data-l="(\w+)">.*?</span>', lambda m: m.group(0) if m.group(1) == keep else '', s, flags=re.S)
+    opens = [m for m in re.finditer(r'<div class="lg" data-l="(\w+)">', s) if m.group(1) != keep]
+    for m in reversed(opens):
+        depth, pos = 0, m.start()
+        for t in re.finditer(r'<div\b|</div>', s[m.start():]):
+            depth += 1 if t.group(0) == '<div' else -1
+            if depth == 0:
+                pos = m.start() + t.end()
+                break
+        s = s[:m.start()] + s[pos:]
+    return s
+
+
+def translate_body(s, lang):
+    """Apply the dictionary to text nodes and alt / aria-label, exactly like site.js does in the browser."""
+    if lang == 'zh':
+        return s
+    i, pre = IX[lang], {'en': 'Watch video: ', 'ms': 'Tonton video: '}[lang]
+    s = re.sub(r'<span class="tag zh" lang="zh">.*?</span>', '', s, flags=re.S)  # Chinese-only keyword tags
+
+    def text(m):
+        raw = html.unescape(m.group(2))
+        k = raw.strip()
+        if k in T:
+            return m.group(1) + html.escape(raw.replace(k, T[k][i]), quote=False) + m.group(3)
+        return m.group(0)
+
+    def attr(m):
+        v = html.unescape(m.group(2))
+        p = ''
+        if v.startswith('观看视频：'):
+            p, v = pre, v[len('观看视频：'):]
+        if v in T:
+            v = T[v][i]
+        elif p:
+            p = '观看视频：'
+        return f'{m.group(1)}="{html.escape(p + v, quote=True)}"'
+
+    parts = re.split(r'(<script\b.*?</script>|<style\b.*?</style>)', s, flags=re.S)
+    for n in range(0, len(parts), 2):
+        seg = re.sub(r'(>)([^<>]+)(<)', text, parts[n])
+        parts[n] = re.sub(r'(alt|aria-label)="([^"]*)"', attr, seg)
+    return ''.join(parts)
+
+
+def lang_switch(lang, f):
+    up = '../' if lang != 'zh' else ''
+    links = []
+    for l in LANGS:
+        href = (up + DIR[l] + f) if l != lang else f
+        cur = ' aria-current="page"' if l == lang else ''
+        links.append(f'<a href="{href}" hreflang="{HREFLANG[l]}" lang="{HTML_LANG[l]}"{cur}>{LABEL[l]}</a>')
+    return '<div class="lang" role="group" aria-label="Language">' + ''.join(links) + '</div>'
+
+
+def set_head(s, lang, f, title, desc):
+    esc = lambda x: html.escape(x, quote=True)
+    url = url_of(lang, f)
+    s = re.sub(r'<html lang="[^"]*">', f'<html lang="{HTML_LANG[lang]}">', s, count=1)
+    s = re.sub(r'<title>.*?</title>', f'<title>{esc(title)}</title>', s, count=1)
+    s = re.sub(r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{esc(desc)}">', s, count=1)
+    s = re.sub(r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{esc(title)}">', s, count=1)
+    s = re.sub(r'<meta property="og:description" content="[^"]*">', f'<meta property="og:description" content="{esc(desc)}">', s, count=1)
+    s = re.sub(r'<meta property="og:url" content="[^"]*">', f'<meta property="og:url" content="{url}">', s, count=1)
+    s = re.sub(r'<meta property="og:locale" content="[^"]*">(<meta property="og:locale:alternate" content="[^"]*">)*',
+               f'<meta property="og:locale" content="{OG_LOCALE[lang]}">' +
+               ''.join(f'<meta property="og:locale:alternate" content="{OG_LOCALE[l]}">' for l in LANGS if l != lang), s, count=1)
+    alts = ''.join(f'\n<link rel="alternate" hreflang="{HREFLANG[l]}" href="{url_of(l, f)}">' for l in LANGS)
+    alts += f'\n<link rel="alternate" hreflang="x-default" href="{url_of("zh", f)}">'
+    s = re.sub(r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{url}">' + alts, s, count=1)
+    return s
+
+
+def localize(s, lang, f, title, desc):
+    s = set_head(s, lang, f, title, desc)
+    s = re.sub(r'<div class="lang" role="group" aria-label="Language">.*?</div>', lang_switch(lang, f), s, count=1, flags=re.S)
+    s = s.replace('<script src="assets/i18n.js"></script>\n', '')
+    s = drop_other_langs(s, lang)
+    s = translate_body(s, lang)
+    if lang != 'zh':
+        s = re.sub(r'(src="|href="|url\()(images/|assets/)', r'\1../\2', s)
+    return s
+
+
+def first_sentences(text, limit=160):
+    parts = re.findall(r'.+?(?:[。！？]|[.!?](?=\s|$))', text) or [text]
+    out = ''
+    for p in parts:
+        if out and len(out + p) > limit:
+            break
+        out += p
+    return out.strip()
+
+
+# ---------------- home pages ----------------
+home_src = link_files(page.replace(articles_block, '\n'))
+TT = re.search(r'<title>(.*?)</title>', page).group(1)
+
+
+def home_page(lang):
+    title = TT if lang == 'zh' else T[TT][IX[lang]]
+    s = localize(home_src, lang, 'index.html', title, HOME_DESC[lang])
+    if lang != 'zh':
+        i = IX[lang]
+        ld = {'@context': 'https://schema.org', '@type': 'FAQPage', 'inLanguage': lang, 'mainEntity': [
+            {'@type': 'Question', 'name': T[html.unescape(q)][i],
+             'acceptedAnswer': {'@type': 'Answer', 'text': T[html.unescape(a)][i]}} for q, a in faq]}
+        s = re.sub(r'<script type="application/ld\+json">\{"@context": "https://schema.org", "@type": "FAQPage".*?</script>',
+                   lambda m: '<script type="application/ld+json">' + json.dumps(ld, ensure_ascii=False) + '</script>', s, count=1, flags=re.S)
+    return s
+
 
 # ---------------- article pages ----------------
 HEAD_ART = '''<!DOCTYPE html>
@@ -98,12 +241,12 @@ HEAD_ART = '''<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>{title}</title>
-<meta name="description" content="{desc}">
+<title>-</title>
+<meta name="description" content="-">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="geo.region" content="MY-01"><meta name="geo.placename" content="Iskandar Puteri, Johor Bahru, Johor, Malaysia">
-<link rel="canonical" href="{url}">
-<meta property="og:type" content="article"><meta property="og:site_name" content="Vivien Aluminium Kitchen"><meta property="og:title" content="{title}"><meta property="og:description" content="{desc}"><meta property="og:url" content="{url}"><meta property="og:image" content="{img}"><meta property="og:locale" content="zh_CN"><meta property="og:locale:alternate" content="en_MY"><meta property="og:locale:alternate" content="ms_MY">
+<link rel="canonical" href="-">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Vivien Aluminium Kitchen"><meta property="og:title" content="-"><meta property="og:description" content="-"><meta property="og:url" content="-"><meta property="og:image" content="{img}"><meta property="og:locale" content="zh_CN">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{ld_article}</script>
 <script type="application/ld+json">{ld_crumb}</script>
@@ -113,11 +256,7 @@ HEAD_ART = '''<!DOCTYPE html>
 '''
 
 
-def strip_tags(x):
-    return html.unescape(re.sub(r'<[^>]+>', '', x)).strip()
-
-
-def article_page(aid, fname, title, desc):
+def article_page(aid, fname, seo_title, desc_en, lang):
     a = art_html[aid]
     heads = re.findall(r'<div class="lg" data-l="(\w+)"><a class="back" href="([^"]+)">(.*?)</a><h2 class="at">(.*?)</h2><p class="lede">(.*?)</p></div>', a)
     assert len(heads) == 3, aid
@@ -125,42 +264,48 @@ def article_page(aid, fname, title, desc):
     backs = ''.join(f'<div class="lg" data-l="{l}"><a class="back" href="{href}">{txt}</a></div>' for l, href, txt, _, _ in heads)
     h1 = '<h1 class="at">' + ''.join(f'<span class="lg" data-l="{l}">{t}</span>' for l, _, _, t, _ in heads) + '</h1>'
     ledes = ''.join(f'<div class="lg" data-l="{l}"><p class="lede">{p}</p></div>' for l, _, _, _, p in heads)
-    a = a.replace(first, backs + h1 + ledes).replace(' hidden>', '>', 1)
-    a = to_home(a)
-    url = f'{DOMAIN}/{fname}'
-    img = re.search(r'<img class="aimg" src="([^"]+)"', a).group(1)
+    byline = {
+        'zh': f'<b>作者：Vivien</b><span>CM Kitchen Design 厨房设计师 · 新山</span><span>更新：<time datetime="{TODAY}">{TODAY}</time></span>',
+        'en': f'<b>By Vivien</b><span>Kitchen designer, CM Kitchen Design · Johor Bahru</span><span>Updated <time datetime="{TODAY}">{TODAY}</time></span>',
+        'ms': f'<b>Oleh Vivien</b><span>Pereka dapur, CM Kitchen Design · Johor Bahru</span><span>Dikemas kini <time datetime="{TODAY}">{TODAY}</time></span>'}
+    bylines = ''.join(f'<div class="lg" data-l="{l}"><p class="byline">{byline[l]}</p></div>' for l in LANGS)
+    a = to_home(a.replace(first, backs + h1 + ledes + bylines).replace(' hidden>', '>', 1))
     titles = {l: strip_tags(t) for l, _, _, t, _ in heads}
+    ledes_txt = {l: strip_tags(p) for l, _, _, _, p in heads}
+    title = {'zh': f'{titles["zh"]}｜Vivien 铝橱设计', 'en': f'{seo_title} | Vivien Aluminium Kitchen',
+             'ms': f'{titles["ms"]} | Vivien Kabinet Aluminium'}[lang]
+    desc = desc_en if lang == 'en' else first_sentences(ledes_txt[lang], 150 if lang == 'ms' else 90)
+    url = url_of(lang, fname)
+    img = re.search(r'<img class="aimg" src="([^"]+)"', a).group(1)
+    org = 'Vivien Aluminium Kitchen (CM Kitchen Design)'
     ld_article = {
         '@context': 'https://schema.org', '@type': 'Article',
-        'headline': titles['en'][:110], 'alternativeHeadline': titles['zh'],
-        'description': desc, 'inLanguage': ['zh', 'en', 'ms'],
-        'image': f'{DOMAIN}/{img}', 'datePublished': PUBLISHED, 'dateModified': TODAY,
-        'mainEntityOfPage': url,
-        'author': {'@type': 'Organization', 'name': 'Vivien Aluminium Kitchen (CM Kitchen Design)', 'url': f'{DOMAIN}/'},
-        'publisher': {'@type': 'Organization', 'name': 'Vivien Aluminium Kitchen (CM Kitchen Design)',
+        'headline': titles[lang][:110], 'description': desc, 'inLanguage': HREFLANG[lang],
+        'image': f'{DOMAIN}/{img}', 'datePublished': PUBLISHED, 'dateModified': TODAY, 'mainEntityOfPage': url,
+        'author': {'@type': 'Person', 'name': 'Vivien', 'jobTitle': 'Kitchen Designer',
+                   'url': url_of(lang, 'index.html') + '#about',
+                   'worksFor': {'@type': 'Organization', 'name': org, 'url': f'{DOMAIN}/'},
+                   'knowsAbout': ['Honeycomb aluminium kitchen cabinets', 'Kitchen design', 'Kitchen layout planning'],
+                   'sameAs': ['https://www.tiktok.com/@vivien.ng97', 'https://www.facebook.com/profile.php?id=61568703590714']},
+        'publisher': {'@type': 'Organization', 'name': org,
                       'logo': {'@type': 'ImageObject', 'url': f'{DOMAIN}/images/logo-cm-kitchen-design.png'}},
-        'about': {'@type': 'HomeAndConstructionBusiness', 'name': 'Vivien Aluminium Kitchen (CM Kitchen Design)',
-                  'telephone': '+60187711702',
+        'about': {'@type': 'HomeAndConstructionBusiness', 'name': org, 'telephone': '+60187711702', 'sameAs': [GBP],
                   'address': {'@type': 'PostalAddress', 'streetAddress': '121, Jalan Sentral 24, Taman Nusa Sentral',
                               'addressLocality': 'Iskandar Puteri', 'addressRegion': 'Johor', 'postalCode': '79100', 'addressCountry': 'MY'}},
     }
-    ld_crumb = {
-        '@context': 'https://schema.org', '@type': 'BreadcrumbList',
-        'itemListElement': [
-            {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': f'{DOMAIN}/'},
-            {'@type': 'ListItem', 'position': 2, 'name': titles['en'], 'item': url},
-        ]}
-    esc = lambda x: html.escape(x, quote=True)
-    out = HEAD_ART.format(title=esc(title), desc=esc(desc), url=url, img=f'{DOMAIN}/{img}',
-                          ld_article=json.dumps(ld_article, ensure_ascii=False),
-                          ld_crumb=json.dumps(ld_crumb, ensure_ascii=False))
-    out += to_home(header) + '\n<main id="top">\n' + a + '\n</main>\n' + to_home(footer)
-    out += '\n<a class="fab" id="fab" href="index.html#appointment">预约咨询</a>\n'
-    out += '<script src="assets/i18n.js"></script>\n<script src="assets/site.js"></script>\n</body>\n</html>\n'
-    return out
+    ld_crumb = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+        {'@type': 'ListItem', 'position': 1, 'name': HOME_NAME[lang], 'item': url_of(lang, 'index.html')},
+        {'@type': 'ListItem', 'position': 2, 'name': titles[lang], 'item': url}]}
+    s = HEAD_ART.replace('{img}', f'{DOMAIN}/{img}') \
+        .replace('{ld_article}', json.dumps(ld_article, ensure_ascii=False)) \
+        .replace('{ld_crumb}', json.dumps(ld_crumb, ensure_ascii=False))
+    s += to_home(header) + '\n<main id="top">\n' + a + '\n</main>\n' + to_home(footer)
+    s += '\n<a class="fab" id="fab" href="index.html#appointment">预约咨询</a>\n'
+    s += '<script src="assets/site.js"></script>\n</body>\n</html>\n'
+    return localize(s, lang, fname, title, desc)
 
 
-# ---------------- single-file version ----------------
+# ---------------- single-file version (keeps the JavaScript language switch) ----------------
 def inline_all(s):
     s = s.replace('<link rel="stylesheet" href="assets/site.css">', '<style>\n' + read('assets/site.css') + '</style>')
     s = s.replace('<script src="assets/i18n.js"></script>', '<script>\n' + read('assets/i18n.js') + '</script>')
@@ -170,13 +315,10 @@ def inline_all(s):
     def data_uri(m):
         p = m.group(2)
         if p not in cache:
-            mt = mimetypes.guess_type(p)[0]
-            cache[p] = f'data:{mt};base64,' + base64.b64encode(open(os.path.join(SRC, p), 'rb').read()).decode()
+            cache[p] = f'data:{mimetypes.guess_type(p)[0]};base64,' + base64.b64encode(open(os.path.join(SRC, p), 'rb').read()).decode()
         return m.group(1) + cache[p]
     return re.sub(r'(src="|url\()(images/[\w.-]+)', data_uri, s)
 
-
-single = inline_all(page)
 
 # ---------------- write site ----------------
 if os.path.isdir(OUT):
@@ -184,31 +326,35 @@ if os.path.isdir(OUT):
 os.makedirs(OUT)
 shutil.copytree(os.path.join(SRC, 'images'), os.path.join(OUT, 'images'))
 os.makedirs(os.path.join(OUT, 'assets'))
-for f in ('site.css', 'site.js', 'i18n.js'):
+for f in ('site.css', 'site.js'):
     shutil.copy(os.path.join(SRC, 'assets', f), os.path.join(OUT, 'assets', f))
-write(os.path.join(OUT, 'index.html'), index)
-pages = {'index.html': index}
-for aid, fname, title, desc in ARTICLES:
-    pages[fname] = article_page(aid, fname, title, desc)
-    write(os.path.join(OUT, fname), pages[fname])
-write(os.path.join(ROOT, 'vivien-kitchen.html'), single)
+pages = {}   # relative path -> html
+for lang in LANGS:
+    pages[DIR[lang] + 'index.html'] = home_page(lang)
+    for aid, fname, seo, desc in ARTICLES:
+        pages[DIR[lang] + fname] = article_page(aid, fname, seo, desc, lang)
+for rel, s in pages.items():
+    write(os.path.join(OUT, rel), s)
+write(os.path.join(ROOT, 'vivien-kitchen.html'), inline_all(page))
 
-urls = [f'{DOMAIN}/'] + [f'{DOMAIN}/{a[1]}' for a in ARTICLES]
 write(os.path.join(OUT, 'sitemap.xml'),
-      '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-      ''.join(f'  <url><loc>{u}</loc><lastmod>{TODAY}</lastmod></url>\n' for u in urls) + '</urlset>\n')
+      '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
+      ''.join(f'  <url><loc>{url_of(l, f)}</loc><lastmod>{TODAY}</lastmod>' +
+              ''.join(f'<xhtml:link rel="alternate" hreflang="{HREFLANG[x]}" href="{url_of(x, f)}"/>' for x in LANGS) +
+              f'<xhtml:link rel="alternate" hreflang="x-default" href="{url_of("zh", f)}"/></url>\n'
+              for f in FILES for l in LANGS) + '</urlset>\n')
 bots = ['Googlebot', 'Bingbot', 'GPTBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended']
 write(os.path.join(OUT, 'robots.txt'),
       ''.join(f'User-agent: {b}\nAllow: /\n\n' for b in bots) + f'User-agent: *\nAllow: /\n\nSitemap: {DOMAIN}/sitemap.xml\n')
 
-faq = re.findall(r'<details class="fa"[^>]*><summary>(.*?)</summary><p>(.*?)</p></details>', page)
-en = lambda zh: T.get(zh, [zh])[0]
+en = lambda zh: T.get(html.unescape(zh), [zh])[0]
+art_en_title = lambda aid: strip_tags(re.search(r'<h2 class="at">(.*?)</h2>', art_html[aid].split('data-l="en"')[1]).group(1))
 llms = f'''# Vivien Aluminium Kitchen (CM Kitchen Design)
 
 > Direct-factory honeycomb aluminium kitchen cabinet company in Johor Bahru, Malaysia (Vivien 铝橱设计). Bespoke design, fabrication and installation by our own team. Serves Johor Bahru first and Singapore second.
 
 ## Key facts
-- Business: Vivien Aluminium Kitchen (Vivien 铝橱设计), also CM Kitchen Design
+- Business: Vivien Aluminium Kitchen (Vivien 铝橱设计), also CM Kitchen Design; Google Business Profile name: Vivien Kitchen Design
 - Designer: Vivien, professional kitchen designer based in Johor Bahru
 - Showroom (by appointment only): CM Kitchen Design, 121, Jalan Sentral 24, Taman Nusa Sentral, 79100 Iskandar Puteri, Johor, Malaysia
 - Phone / WhatsApp: +60 18-771 1702 (https://wa.me/60187711702)
@@ -220,9 +366,12 @@ llms = f'''# Vivien Aluminium Kitchen (CM Kitchen Design)
 - Free first consultation and free first design suggestion. Quotes are transparent; there is no fixed price.
 - Customers: different races; from Europe, Singapore, China and elsewhere, including overseas owners buying homes in Johor Bahru
 
-## Pages
-- [Home]({DOMAIN}/): services, portfolio, customer reviews, FAQ, booking
-''' + ''.join(f'- [{strip_tags(re.search(r"<h2 class=\"at\">(.*?)</h2>", art_html[a[0]].split("data-l=\"en\"")[1]).group(1))}]({DOMAIN}/{a[1]})\n' for a in ARTICLES) + '''
+## Languages
+Every page exists in Chinese ({DOMAIN}/), English ({DOMAIN}/en/) and Bahasa Malaysia ({DOMAIN}/ms/), with the same file names.
+
+## Pages (English)
+- [Home]({url_of("en", "index.html")}): services, portfolio, customer reviews, FAQ, booking
+''' + ''.join(f'- [{art_en_title(a[0])}]({url_of("en", a[1])})\n' for a in ARTICLES) + '''
 ## Frequently asked questions
 ''' + ''.join(f'- {en(q)}\n' for q, _ in faq) + f'''
 ## Social
@@ -230,18 +379,18 @@ llms = f'''# Vivien Aluminium Kitchen (CM Kitchen Design)
 - Instagram: https://www.instagram.com/vivien_cmkitchendesign
 - TikTok: https://www.tiktok.com/@vivien.ng97 and https://www.tiktok.com/@vivien_kabinet_dapur
 - Xiaohongshu: https://xhslink.com/m/8Ccw0tJqpbk
+- Google Business Profile: {GBP}
 '''
 write(os.path.join(OUT, 'llms.txt'), llms)
 shutil.copy(os.path.join(SRC, 'SEO-AEO-GEO-checklist.md'), os.path.join(OUT, 'SEO-AEO-GEO-checklist.md'))
 
 # ---------------- checks ----------------
 problems = []
-CJK = re.compile(r'[㐀-鿿＀-￯　-〿]')
 VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
 
 
 class I18nCheck(HTMLParser):
-    """Static version of what site.js does: every Chinese text node outside a zh block must be a dictionary key."""
+    """Single-file source: every Chinese text node outside a zh block must be a dictionary key (site.js translates it)."""
     def __init__(self, name):
         super().__init__(convert_charrefs=True)
         self.name, self.stack = name, []
@@ -282,46 +431,63 @@ class I18nCheck(HTMLParser):
             problems.append(f'{self.name}: untranslated text [{c}] "{k[:60]}"')
 
 
-for name, s in list(pages.items()) + [('vivien-kitchen.html(source)', page)]:
-    I18nCheck(name).feed(s)
+I18nCheck('vivien-kitchen.html(source)').feed(page)
+for rel, s in pages.items():
+    lang = rel.split('/')[0] if '/' in rel else 'zh'
+    body = s[s.index('<body>'):]
+    nojs = re.sub(r'<script\b.*?</script>', '', body, flags=re.S)
+    if lang != 'zh':
+        for t in re.findall(r'>([^<>]+)<', nojs):
+            if CJK.search(t) and t.strip() != '中文':
+                problems.append(f'{rel}: Chinese text left: "{t.strip()[:50]}"')
+        for at in re.findall(r'(?:alt|aria-label)="([^"]*)"', nojs):
+            if CJK.search(at):
+                problems.append(f'{rel}: Chinese attribute left: "{at[:50]}"')
+        head = s[:s.index('<body>')]
+        for m in re.findall(r'<title>(.*?)</title>|name="description" content="([^"]*)"', head):
+            if CJK.search(''.join(m)):
+                problems.append(f'{rel}: Chinese in title/description')
+    if re.search(r'data-l="(?!%s")' % lang, s):
+        problems.append(f'{rel}: other-language block left in page')
+    if f'<html lang="{HTML_LANG[lang]}">' not in s:
+        problems.append(f'{rel}: wrong <html lang>')
+    if s.count('hreflang=') < 4 + 3:
+        problems.append(f'{rel}: hreflang links missing')
     for m in re.finditer(r'<script type="application/ld\+json">(.*?)</script>', s, re.S):
         try:
-            json.loads(m.group(1))
+            j = json.loads(m.group(1))
+            if lang != 'zh' and j.get('@type') in ('FAQPage', 'Article', 'BreadcrumbList') and CJK.search(json.dumps(j, ensure_ascii=False)):
+                problems.append(f'{rel}: Chinese inside {j["@type"]} JSON-LD')
         except ValueError as e:
-            problems.append(f'{name}: JSON-LD does not parse: {e}')
-    body = re.sub(r'<script>.*?</script>', '', s, flags=re.S)
+            problems.append(f'{rel}: JSON-LD does not parse: {e}')
     for b in BANNED:
-        if re.search(b, body):
-            problems.append(f'{name}: banned word {b}')
-    if name != 'index.html' and not name.startswith('vivien-kitchen'):
-        main = re.search(r'<main.*?</main>', s, re.S).group(0)
-        if re.search(r'Silestone|Dekton', main):
-            problems.append(f'{name}: Silestone/Dekton inside article')
-    if not name.startswith('vivien-kitchen') and s.count('<h1') != 1:
-        problems.append(f'{name}: has {s.count("<h1")} <h1> elements')
-    for href in re.findall(r'href="([\w.-]+\.html)(?:#\w+)?"', s):
-        if href not in pages:
-            problems.append(f'{name}: broken link {href}')
-    for ref in set(re.findall(r'(?:src="|url\()(images/[\w.-]+)', s)):
-        if not os.path.exists(os.path.join(OUT, ref)):
-            problems.append(f'{name}: missing image {ref}')
-for art in art_html.values():
-    if re.search(r'Silestone|Dekton', art):
-        problems.append('article contains Silestone/Dekton')
-for m in re.finditer(r'href="#(\w+)"', index):
-    if f'id="{m.group(1)}"' not in index:
-        problems.append(f'index.html: anchor #{m.group(1)} has no target')
+        if re.search(b, nojs):
+            problems.append(f'{rel}: banned word {b}')
+    if not rel.endswith('index.html') and re.search(r'Silestone|Dekton', re.search(r'<main.*?</main>', s, re.S).group(0)):
+        problems.append(f'{rel}: Silestone/Dekton inside article')
+    if s.count('<h1') != 1:
+        problems.append(f'{rel}: has {s.count("<h1")} <h1> elements')
+    base = posixpath.dirname(rel)
+    for ref in re.findall(r'(?:href|src)="([^"#:]+)(?:#[\w-]*)?"|url\(([^)]+)\)', nojs):
+        ref = ref[0] or ref[1]
+        if not ref or ref.startswith('//'):
+            continue
+        target = posixpath.normpath(posixpath.join(base, ref))
+        if not os.path.exists(os.path.join(OUT, target)):
+            problems.append(f'{rel}: broken link/file {ref}')
+    if rel.endswith('index.html'):
+        for m in re.finditer(r'href="#(\w+)"', s):
+            if f'id="{m.group(1)}"' not in s:
+                problems.append(f'{rel}: anchor #{m.group(1)} has no target')
 
 ld_faq = next(j for j in (json.loads(x) for x in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S))
               if j.get('@type') == 'FAQPage')
-ld_pairs = [(q['name'], q['acceptedAnswer']['text']) for q in ld_faq['mainEntity']]
-vis_pairs = [(html.unescape(q), html.unescape(a)) for q, a in faq]
-if ld_pairs != vis_pairs:
-    for i, (x, y) in enumerate(zip(ld_pairs, vis_pairs)):
-        if x != y:
-            problems.append(f'FAQ JSON-LD differs from visible FAQ at #{i + 1}: {x[0][:30]}')
-    if len(ld_pairs) != len(vis_pairs):
-        problems.append(f'FAQ count: JSON-LD {len(ld_pairs)} vs visible {len(vis_pairs)}')
+if [(q['name'], q['acceptedAnswer']['text']) for q in ld_faq['mainEntity']] != [(html.unescape(q), html.unescape(a)) for q, a in faq]:
+    problems.append('FAQ JSON-LD in src/page.html differs from the visible Chinese FAQ')
+for q, a in faq:
+    for x in (q, a):
+        if html.unescape(x) not in T:
+            problems.append(f'FAQ text has no translation: {x[:40]}')
 if T_DUPS:
     problems.append(f'duplicate dictionary keys: {sorted(T_DUPS)}')
 
@@ -333,7 +499,8 @@ with zipfile.ZipFile(zp, 'w', zipfile.ZIP_DEFLATED) as z:
             full = os.path.join(dp, f)
             z.write(full, os.path.relpath(full, ROOT))
 
-print(f'Built {len(pages)} pages, {len(faq)} FAQs, single file {os.path.getsize(os.path.join(ROOT, "vivien-kitchen.html")) // 1024} KB, zip {os.path.getsize(zp) // 1024} KB')
+print(f'Built {len(pages)} pages ({len(FILES)} x {len(LANGS)} languages), {len(faq)} FAQs, '
+      f'single file {os.path.getsize(os.path.join(ROOT, "vivien-kitchen.html")) // 1024} KB, zip {os.path.getsize(zp) // 1024} KB')
 if problems:
     print('PROBLEMS:')
     for p in problems:
