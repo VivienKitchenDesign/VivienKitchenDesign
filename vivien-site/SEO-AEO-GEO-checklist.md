@@ -24,7 +24,8 @@ Target: Johor Bahru first, Singapore second. Never Melaka or Kuala Lumpur.
 
 ## Needs the owner
 - [x] Domain set: https://movakd.com (`DOMAIN` in `tools/build.py`)
-- [ ] Upload `vivien-site/` to the hosting for movakd.com and point the domain's DNS to it
+- [x] Hosted on GitHub Pages (publishes on every push to `main`); Exabytes DNS points movakd.com to GitHub
+- [ ] Tick **Enforce HTTPS** in the repo's Settings → Pages once GitHub has issued the certificate
 - [ ] Google Search Console: verify the domain, submit `sitemap.xml`
 - [ ] Google Business Profile: same name, address and phone as the website; link to the website
 - [ ] Real Google rating and review count (only then add a rating badge)
