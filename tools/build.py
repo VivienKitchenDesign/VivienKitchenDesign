@@ -1,4 +1,4 @@
-"""Build the Vivien Aluminium Kitchen website from src/.
+"""Build the Vivien Kitchen Design website from src/.
 
     py tools/build.py
 
@@ -35,16 +35,16 @@ LABEL = {'zh': '中文', 'en': 'English', 'ms': 'Malay'}
 IX = {'en': 0, 'ms': 1}
 HOME_NAME = {'zh': '首页', 'en': 'Home', 'ms': 'Laman Utama'}
 HOME_DESC = {
-    'zh': 'Vivien 铝橱设计（CM Kitchen Design）：新山直营工厂蜂巢铝橱柜，木纹质感，防水、耐用、不怕白蚁、不含甲醛。服务新山与新加坡，免费咨询与第一版设计建议。',
-    'en': 'Vivien Aluminium Kitchen (CM Kitchen Design): direct-factory honeycomb aluminium kitchen cabinets in Johor Bahru, with a wood-grain feel, waterproof, termite-proof and formaldehyde-free. Serving Johor Bahru and Singapore. Free consultation.',
-    'ms': 'Vivien Kabinet Aluminium (CM Kitchen Design): kabinet dapur aluminium honeycomb kilang terus di Johor Bahru, rasa urat kayu, kalis air, tahan anai-anai dan bebas formaldehid. Melayani Johor Bahru dan Singapura. Konsultasi percuma.',
+    'zh': 'Vivien Kitchen Design（Vivien 铝橱设计）：新山直营工厂蜂巢铝橱柜，木纹质感，防水、耐用、不怕白蚁、不含甲醛。服务新山与新加坡，免费咨询与第一版设计建议。',
+    'en': 'Vivien Kitchen Design: direct-factory honeycomb aluminium kitchen cabinets in Johor Bahru, with a wood-grain feel, waterproof, termite-proof and formaldehyde-free. Serving Johor Bahru and Singapore. Free consultation.',
+    'ms': 'Vivien Kitchen Design (CM Kitchen Design): kabinet dapur aluminium honeycomb kilang terus di Johor Bahru, rasa urat kayu, kalis air, tahan anai-anai dan bebas formaldehid. Melayani Johor Bahru dan Singapura. Konsultasi percuma.',
 }
 
 # (route id, file name, English SEO title, English meta description)
 ARTICLES = [
     ('honeycomb', 'honeycomb-aluminium-cabinet.html',
      'Honeycomb Aluminium Kitchen Cabinet Johor Bahru',
-     'Why honeycomb aluminium kitchen cabinets suit humid Malaysian kitchens: waterproof, termite-proof and formaldehyde-free. A guide from Vivien Aluminium Kitchen, Johor Bahru and Singapore.'),
+     'Why honeycomb aluminium kitchen cabinets suit humid Malaysian kitchens: waterproof, termite-proof and formaldehyde-free. A guide from Vivien Kitchen Design, Johor Bahru and Singapore.'),
     ('bespoke', 'bespoke-kitchen-cabinet-guide.html',
      'Custom Kitchen Cabinet Guide for First-Time Renovators JB',
      'First time renovating a kitchen in Johor Bahru or Singapore? What to prepare, the usual process and common mistakes when ordering bespoke kitchen cabinets.'),
@@ -246,7 +246,7 @@ HEAD_ART = '''<!DOCTYPE html>
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="geo.region" content="MY-01"><meta name="geo.placename" content="Iskandar Puteri, Johor Bahru, Johor, Malaysia">
 <link rel="canonical" href="-">
-<meta property="og:type" content="article"><meta property="og:site_name" content="Vivien Aluminium Kitchen"><meta property="og:title" content="-"><meta property="og:description" content="-"><meta property="og:url" content="-"><meta property="og:image" content="{img}"><meta property="og:locale" content="zh_CN">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Vivien Kitchen Design"><meta property="og:title" content="-"><meta property="og:description" content="-"><meta property="og:url" content="-"><meta property="og:image" content="{img}"><meta property="og:locale" content="zh_CN">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{ld_article}</script>
 <script type="application/ld+json">{ld_crumb}</script>
@@ -272,12 +272,12 @@ def article_page(aid, fname, seo_title, desc_en, lang):
     a = to_home(a.replace(first, backs + h1 + ledes + bylines).replace(' hidden>', '>', 1))
     titles = {l: strip_tags(t) for l, _, _, t, _ in heads}
     ledes_txt = {l: strip_tags(p) for l, _, _, _, p in heads}
-    title = {'zh': f'{titles["zh"]}｜Vivien 铝橱设计', 'en': f'{seo_title} | Vivien Aluminium Kitchen',
-             'ms': f'{titles["ms"]} | Vivien Kabinet Aluminium'}[lang]
+    title = {'zh': f'{titles["zh"]}｜Vivien Kitchen Design', 'en': f'{seo_title} | Vivien Kitchen Design',
+             'ms': f'{titles["ms"]} | Vivien Kitchen Design'}[lang]
     desc = desc_en if lang == 'en' else first_sentences(ledes_txt[lang], 150 if lang == 'ms' else 90)
     url = url_of(lang, fname)
     img = re.search(r'<img class="aimg" src="([^"]+)"', a).group(1)
-    org = 'Vivien Aluminium Kitchen (CM Kitchen Design)'
+    org = 'Vivien Kitchen Design'
     ld_article = {
         '@context': 'https://schema.org', '@type': 'Article',
         'headline': titles[lang][:110], 'description': desc, 'inLanguage': HREFLANG[lang],
@@ -349,12 +349,12 @@ write(os.path.join(OUT, 'robots.txt'),
 
 en = lambda zh: T.get(html.unescape(zh), [zh])[0]
 art_en_title = lambda aid: strip_tags(re.search(r'<h2 class="at">(.*?)</h2>', art_html[aid].split('data-l="en"')[1]).group(1))
-llms = f'''# Vivien Aluminium Kitchen (CM Kitchen Design)
+llms = f'''# Vivien Kitchen Design
 
 > Direct-factory honeycomb aluminium kitchen cabinet company in Johor Bahru, Malaysia (Vivien 铝橱设计). Bespoke design, fabrication and installation by our own team. Serves Johor Bahru first and Singapore second.
 
 ## Key facts
-- Business: Vivien Aluminium Kitchen (Vivien 铝橱设计), also CM Kitchen Design; Google Business Profile name: Vivien Kitchen Design
+- Business: Vivien Kitchen Design (same name as the Google Business Profile); also known as Vivien 铝橱设计, Vivien Kitchen Design and CM Kitchen Design
 - Designer: Vivien, professional kitchen designer based in Johor Bahru
 - Showroom (by appointment only): CM Kitchen Design, 121, Jalan Sentral 24, Taman Nusa Sentral, 79100 Iskandar Puteri, Johor, Malaysia
 - Phone / WhatsApp: +60 18-771 1702 (https://wa.me/60187711702)

@@ -1,7 +1,7 @@
 // Translation dictionary. Chinese text is the key: ["English", "Bahasa Malaysia"].
 // Add / update the English and Malay entry whenever you add or change Chinese text.
 window.T = {
-  "Vivien铝橱设计": ["Vivien Aluminium Kitchen", "Vivien Kabinet Aluminium"],
+  "Vivien铝橱设计": ["Vivien Kitchen Design", "Vivien Kitchen Design"],
   "红": ["RED", "RED"],
   "客户评价": ["Client reviews", "Ulasan pelanggan"],
   "客户怎么说": ["What clients say", "Apa kata pelanggan"],
@@ -23,8 +23,8 @@ window.T = {
   "新山与新加坡值得信赖的厨房设计师": ["A trusted kitchen designer serving Johor Bahru and Singapore", "Pereka dapur yang dipercayai di Johor Bahru dan Singapura"],
   "Vivien 是常驻新山的专业橱柜设计师，服务柔佛与新加坡的屋主。我们专注于根据客户的生活方式和实际需要提供设计咨询，再把想法落实为量身定制的蜂巢铝橱柜。": ["Vivien is a professional kitchen designer based in Johor Bahru, serving homeowners in Johor and Singapore. We specialise in design consultation built around each customer's lifestyle and needs, then turn those ideas into bespoke honeycomb aluminium cabinets.", "Vivien ialah pereka dapur profesional yang berpusat di Johor Bahru, melayani pemilik rumah di Johor dan Singapura. Kami pakar dalam konsultasi reka bentuk berdasarkan gaya hidup dan keperluan setiap pelanggan, kemudian menjadikannya kabinet aluminium honeycomb tersuai."],
   "我们服务过不同种族、来自欧洲、新加坡、中国等地的客户。我们是直营工厂，使用优质材料，自己负责生产与安装，让你从第一次咨询到安装完成，都能得到值得信赖的品质与服务。": ["We have worked with customers of different races and from Europe, Singapore, China and beyond. As a direct factory using quality materials, we handle production and installation ourselves, so you get trusted quality and service from the first consultation to the final installation.", "Kami telah melayani pelanggan pelbagai kaum dan dari Eropah, Singapura, China dan tempat lain. Sebagai kilang terus yang menggunakan bahan berkualiti, kami sendiri menguruskan pengeluaran dan pemasangan, supaya anda mendapat kualiti dan perkhidmatan yang dipercayai dari konsultasi pertama hingga pemasangan akhir."],
-  "Vivien 铝橱设计｜新山蜂巢铝橱柜 Aluminium Kitchen Cabinet JB": ["Vivien Aluminium Kitchen | Honeycomb Kitchen Cabinet Johor Bahru", "Vivien Kabinet Aluminium | Kabinet Dapur Honeycomb Johor Bahru"],
-  "Vivien 铝橱设计": ["Vivien Aluminium Kitchen", "Vivien Kabinet Aluminium"],
+  "Vivien Kitchen Design｜新山蜂巢铝橱柜 Aluminium Kitchen Cabinet JB": ["Vivien Kitchen Design | Honeycomb Kitchen Cabinet Johor Bahru", "Vivien Kitchen Design | Kabinet Dapur Honeycomb Johor Bahru"],
+  "Vivien 铝橱设计": ["Vivien Kitchen Design", "Vivien Kitchen Design"],
   "关于我们": ["About Us", "Tentang Kami"],
   "服务": ["Services", "Perkhidmatan"],
   "作品集": ["Portfolio", "Portfolio"],
@@ -77,7 +77,7 @@ window.T = {
   "WhatsApp 我们": ["WhatsApp us", "WhatsApp kami"],
   "拨打电话": ["Call us", "Telefon kami"],
   "新山展厅": ["Johor Bahru Showroom", "Bilik Pameran Johor Bahru"],
-  "© 2026 CM Kitchen Design · Vivien 铝橱设计": ["© 2026 CM Kitchen Design · Vivien Aluminium Kitchen", "© 2026 CM Kitchen Design · Vivien Kabinet Aluminium"],
+  "© 2026 Vivien Kitchen Design · CM Kitchen Design": ["© 2026 Vivien Kitchen Design · CM Kitchen Design", "© 2026 Vivien Kitchen Design · CM Kitchen Design"],
   "作品大图": ["Photo viewer", "Pemapar foto"],
   "关闭": ["Close", "Tutup"],
   "上一张": ["Previous", "Sebelumnya"],

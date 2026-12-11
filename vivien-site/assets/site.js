@@ -1,4 +1,4 @@
-/* Vivien Aluminium Kitchen: site behaviour. Every block checks that its elements exist,
+/* Vivien Kitchen Design: site behaviour. Every block checks that its elements exist,
    so the same file works on the home page, the article pages and the single-file version. */
 (function () {
   var d = document, h = d.documentElement;

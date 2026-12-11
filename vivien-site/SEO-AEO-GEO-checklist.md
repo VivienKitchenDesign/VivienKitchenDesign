@@ -1,4 +1,4 @@
-# SEO / AEO / GEO checklist: Vivien Aluminium Kitchen
+# SEO / AEO / GEO checklist: Vivien Kitchen Design
 
 Target: Johor Bahru first, Singapore second. Never Melaka or Kuala Lumpur.
 

@@ -1,4 +1,4 @@
-# Vivien Aluminium Kitchen website
+# Vivien Kitchen Design website
 
 Static trilingual site (中文 / English / Bahasa Malaysia) for Vivien 铝橱设计 / CM Kitchen Design.
 
