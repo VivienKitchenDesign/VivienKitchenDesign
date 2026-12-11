@@ -23,7 +23,8 @@ Target: Johor Bahru first, Singapore second. Never Melaka or Kuala Lumpur.
 - [x] No AggregateRating / review markup (no verified rating numbers yet)
 
 ## Needs the owner
-- [ ] Final domain: change `DOMAIN` in `tools/build.py`, run `py tools/build.py`, upload `vivien-site/`
+- [x] Domain set: https://movakd.com (`DOMAIN` in `tools/build.py`)
+- [ ] Upload `vivien-site/` to the hosting for movakd.com and point the domain's DNS to it
 - [ ] Google Search Console: verify the domain, submit `sitemap.xml`
 - [ ] Google Business Profile: same name, address and phone as the website; link to the website
 - [ ] Real Google rating and review count (only then add a rating badge)

@@ -17,7 +17,7 @@ import base64, datetime, html, json, mimetypes, os, posixpath, re, shutil, sys, 
 from html.parser import HTMLParser
 
 # ---- change this ONE line when the domain is final ----
-DOMAIN = 'https://www.YOUR-DOMAIN.com'
+DOMAIN = 'https://movakd.com'
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src')
