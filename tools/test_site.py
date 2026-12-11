@@ -24,7 +24,7 @@ srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.s
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 BASE = f'http://127.0.0.1:{srv.server_port}'
 pages = sorted(os.path.relpath(os.path.join(dp, f), SITE).replace(os.sep, '/')
-               for dp, _, fs in os.walk(SITE) for f in fs if f.endswith('.html'))
+               for dp, _, fs in os.walk(SITE) for f in fs if f.endswith('.html') and f != '404.html')
 lang_of = lambda rel: rel.split('/')[0] if '/' in rel else 'zh'
 singles = ['', '#honeycomb', '#bespoke', '#layout', '#worktop', '#jb', '#sg', '#cus']
 

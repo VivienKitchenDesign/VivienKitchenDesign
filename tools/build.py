@@ -250,6 +250,7 @@ HEAD_ART = '''<!DOCTYPE html>
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{ld_article}</script>
 <script type="application/ld+json">{ld_crumb}</script>
+<link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png"><link rel="apple-touch-icon" href="images/apple-touch-icon.png"><meta name="theme-color" content="#ffffff">
 <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
@@ -317,7 +318,7 @@ def inline_all(s):
         if p not in cache:
             cache[p] = f'data:{mimetypes.guess_type(p)[0]};base64,' + base64.b64encode(open(os.path.join(SRC, p), 'rb').read()).decode()
         return m.group(1) + cache[p]
-    return re.sub(r'(src="|url\()(images/[\w.-]+)', data_uri, s)
+    return re.sub(r'(src="|url\(|href=")(images/[\w.-]+)', data_uri, s)
 
 
 # ---------------- write site ----------------
@@ -336,6 +337,33 @@ for lang in LANGS:
 for rel, s in pages.items():
     write(os.path.join(OUT, rel), s)
 write(os.path.join(ROOT, 'vivien-kitchen.html'), inline_all(page))
+write(os.path.join(OUT, '404.html'), f'''<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>404 | Vivien Kitchen Design</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
+<link rel="stylesheet" href="/assets/site.css">
+<style>.nf{{max-width:640px;margin:0 auto;padding:72px 16px;text-align:center}}.nf img{{width:152px;height:auto}}.nf h1{{font-size:28px;margin:24px 0 8px}}.nf p{{margin:6px 0;color:#6b5a48}}.nf .row{{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:28px}}</style>
+</head>
+<body>
+<main class="nf">
+<a href="/"><img src="/images/logo-cm-kitchen-design.png" alt="Vivien Kitchen Design" width="304" height="160"></a>
+<h1>找不到这个页面</h1>
+<p lang="en">Page not found.</p>
+<p lang="ms">Halaman tidak dijumpai.</p>
+<div class="row">
+<a class="btn main" href="/">中文首页</a>
+<a class="btn" href="/en/" lang="en">English home</a>
+<a class="btn" href="/ms/" lang="ms">Laman utama</a>
+<a class="btn" href="https://wa.me/60187711702">WhatsApp 018 771 1702</a>
+</div>
+</main>
+</body>
+</html>
+''')
 
 write(os.path.join(OUT, 'sitemap.xml'),
       '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
