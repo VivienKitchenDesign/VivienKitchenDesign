@@ -1,0 +1,33 @@
+# Publishes the built website (vivien-site/) to GitHub Pages at https://movakd.com
+# on every push to main. The site is built locally with `py tools/build.py`
+# and committed, so this workflow only uploads the folder.
+name: Publish website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: vivien-site
+      - id: deployment
+        uses: actions/deploy-pages@v4

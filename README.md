@@ -24,6 +24,11 @@ py tools/test_site.py
 ```
 Both must end with "passed".
 
+## Publishing (https://movakd.com)
+The site is hosted on GitHub Pages. Every push to `main` runs `.github/workflows/pages.yml`,
+which publishes the `vivien-site/` folder. So: build, test, commit, push, and the live site updates
+a minute later (see the repo's **Actions** tab).
+
 ## Rules to keep
 - Chinese is the source. Any new or changed Chinese text needs its English and Malay entry in `i18n.js` in the same change.
 - FAQ: change the visible answer and the FAQPage JSON-LD in the `<head>` together (the build fails if they differ).
