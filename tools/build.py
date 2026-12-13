@@ -416,6 +416,8 @@ Every page exists in English ({DOMAIN}/, the main language), Chinese ({DOMAIN}/z
 - Google Business Profile: {GBP}
 '''
 write(os.path.join(OUT, 'llms.txt'), llms)
+INDEXNOW_KEY = '179805072e1de68842c15fc2374f44e4'   # lets Bing / IndexNow know the site owner asked for a re-crawl
+write(os.path.join(OUT, INDEXNOW_KEY + '.txt'), INDEXNOW_KEY)
 shutil.copy(os.path.join(SRC, 'SEO-AEO-GEO-checklist.md'), os.path.join(OUT, 'SEO-AEO-GEO-checklist.md'))
 
 # ---------------- checks ----------------
