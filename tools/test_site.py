@@ -1,6 +1,6 @@
 """Browser test (Playwright + Chromium).   py tools/test_site.py [screenshot-dir]
 
-Multi-page site: every page in / (中文), /en/ and /ms/ at 390px and 1280px: console errors,
+Multi-page site: every page in / (English, main), /zh/ and /ms/; old /en/ addresses redirect to / at 390px and 1280px: console errors,
 horizontal scroll, Chinese left visible on EN/MS pages, links and anchors, wa.me / tel links,
 language links go to the same page in the other language, form -> WhatsApp, portfolio lightbox.
 Single-file version: the JavaScript language buttons in all 3 languages and the #hash article routes.
@@ -24,8 +24,9 @@ srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.s
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 BASE = f'http://127.0.0.1:{srv.server_port}'
 pages = sorted(os.path.relpath(os.path.join(dp, f), SITE).replace(os.sep, '/')
-               for dp, _, fs in os.walk(SITE) for f in fs if f.endswith('.html') and f != '404.html')
-lang_of = lambda rel: rel.split('/')[0] if '/' in rel else 'zh'
+               for dp, _, fs in os.walk(SITE) for f in fs if f.endswith('.html') and f != '404.html'
+               and os.path.basename(dp) != 'en')
+lang_of = lambda rel: rel.split('/')[0] if '/' in rel else 'en'
 singles = ['', '#honeycomb', '#bespoke', '#layout', '#worktop', '#jb', '#sg', '#cus']
 
 VISIBLE_CJK = '''() => {
@@ -78,7 +79,7 @@ with sync_playwright() as p:
             pg.goto(f'{BASE}/vivien-site/{rel}', wait_until='load')
             pg.wait_for_timeout(100)
             common_checks(pg, f'{rel} @{width}', lang_of(rel), errors)
-            if SHOTS and rel in ('en/index.html', 'ms/honeycomb-aluminium-cabinet.html', 'index.html'):
+            if SHOTS and rel in ('zh/index.html', 'ms/honeycomb-aluminium-cabinet.html', 'index.html'):
                 pg.screenshot(path=os.path.join(SHOTS, f'{rel.replace("/", "_")}-{width}.png'))
         for h in singles:          # single file: JS language buttons
             for lang in ('zh', 'en', 'ms'):
@@ -116,28 +117,28 @@ with sync_playwright() as p:
                 fail(f'{rel}: link to missing anchor {href}')
 
     # ---- language links keep you on the same page ----
-    for rel in ('index.html', 'en/honeycomb-aluminium-cabinet.html', 'ms/singapore-hdb-kitchen-cabinet-pipes-beams.html'):
+    for rel in ('index.html', 'zh/honeycomb-aluminium-cabinet.html', 'ms/singapore-hdb-kitchen-cabinet-pipes-beams.html'):
         name = posixpath.basename(rel)
-        for lang, label in (('zh', '中文'), ('en', 'English'), ('ms', 'Malay')):
+        for lang, label in (('en', 'English'), ('zh', '中文'), ('ms', 'Malay')):
             pg.goto(f'{BASE}/vivien-site/{rel}')
             pg.click(f'.lang a:has-text("{label}")')
             pg.wait_for_load_state('load')
-            want = f'/vivien-site/{"" if lang == "zh" else lang + "/"}{name}'
+            want = f'/vivien-site/{"" if lang == "en" else lang + "/"}{name}'
             if not pg.url.endswith(want) or pg.evaluate('document.documentElement.lang').split('-')[0] != lang:
                 fail(f'{rel}: {label} link went to {pg.url}')
     # service card + back link (English)
-    pg.goto(f'{BASE}/vivien-site/en/index.html')
+    pg.goto(f'{BASE}/vivien-site/index.html')
     pg.click('a.card >> nth=0')
     pg.wait_for_load_state('load')
-    if not pg.url.endswith('/en/honeycomb-aluminium-cabinet.html'):
+    if not pg.url.endswith('/vivien-site/honeycomb-aluminium-cabinet.html'):
         fail(f'English service card went to {pg.url}')
     pg.click('a.back')
     pg.wait_for_load_state('load')
-    if not pg.url.endswith('/en/index.html#services'):
+    if not pg.url.endswith('/vivien-site/index.html#services'):
         fail(f'English back link went to {pg.url}')
 
     # ---- form -> WhatsApp (English page) ----
-    pg.goto(f'{BASE}/vivien-site/en/index.html#appointment')
+    pg.goto(f'{BASE}/vivien-site/index.html#appointment')
     pg.click('#apf button[type=submit]')
     if 'name' not in pg.inner_text('#aps').lower():
         fail(f'form: empty name message is "{pg.inner_text("#aps")}"')
@@ -151,6 +152,25 @@ with sync_playwright() as p:
     if 'Singapore' not in u or ('wa.me' not in u and 'whatsapp' not in u):
         fail(f'form popup url {u}')
     pop.value.close()
+
+    # ---- English is first and the default ----
+    for rel in ('index.html', 'zh/index.html', 'ms/kitchen-worktop-colour-guide.html'):
+        pg.goto(f'{BASE}/vivien-site/{rel}')
+        order = pg.eval_on_selector_all('header .lang a', 'es => es.map(e => e.textContent.trim())')
+        if order != ['English', '中文', 'Malay']:
+            fail(f'{rel}: language order {order}')
+    pg.goto(f'{BASE}/vivien-site/index.html')
+    if pg.evaluate('document.documentElement.lang') != 'en':
+        fail('home page at / is not English')
+    pg2 = ctx.new_page(); pg2.route('https://movakd.com/**', lambda r: r.fulfill(body='ok'))
+    pg2.goto(f'{BASE}/vivien-site/en/kitchen-layout-workflow-planning.html#x'); pg2.wait_for_timeout(300)
+    if pg2.url != 'https://movakd.com/kitchen-layout-workflow-planning.html#x':
+        fail(f'old /en/ address redirected to {pg2.url}')
+    pg2.close()
+    ctx2 = br.new_context(); p3 = ctx2.new_page(); p3.goto(f'{BASE}/vivien-kitchen.html'); p3.wait_for_timeout(200)
+    if p3.evaluate('document.documentElement.lang') != 'en':
+        fail('single file does not open in English')
+    ctx2.close()
 
     # ---- portfolio filter + lightbox ----
     pg.goto(f'{BASE}/vivien-site/ms/index.html')
@@ -172,7 +192,7 @@ with sync_playwright() as p:
     pg.goto(f'{BASE}/vivien-kitchen.html#sg')
     if not pg.is_hidden('#top') or pg.is_hidden('#sg'):
         fail('single file: #sg route did not show the article')
-    pg.click('#sg .lg[data-l="zh"] a.back')
+    pg.click('#sg .lg[data-l="en"] a.back')
     pg.wait_for_timeout(200)
     if pg.is_hidden('#top'):
         fail('single file: back link did not return home')

@@ -11,7 +11,7 @@ Static trilingual site (中文 / English / Bahasa Malaysia) for Vivien 铝橱设
 | `src/images/` | Compressed photos |
 | `tools/build.py` | Builds everything below and checks it. **Domain is set here (`DOMAIN = ...`)** |
 | `tools/test_site.py` | Browser test (390px + 1280px, all 3 languages, links, form, lightbox) |
-| `vivien-site/` | **Upload this folder** (generated): 中文 at the root, English in `en/`, Malay in `ms/` (8 pages each, same file names), sitemap, robots, llms.txt |
+| `vivien-site/` | **Upload this folder** (generated): English at the root (main language), 中文 in `zh/`, Malay in `ms/`; `en/` only holds redirects from the old English addresses (8 pages each, same file names), sitemap, robots, llms.txt |
 | `vivien-kitchen.html` | Single-file version, images embedded, language buttons switch in place, articles open by `#hash` (generated) |
 | `vivien-site.zip` | Zip of `vivien-site/` (generated) |
 

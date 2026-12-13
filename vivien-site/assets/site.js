@@ -35,8 +35,8 @@
   // (/, /en/, /ms/) and no dictionary, so this part does nothing there.
   if (window.T) {
     d.querySelectorAll('.lang button').forEach(function (b) { b.onclick = function () { setLang(b.dataset.l); }; });
-    var saved = 'zh';
-    try { saved = localStorage.getItem('vl') || 'zh'; } catch (e) {}
+    var saved = 'en';   // English first, like the website
+    try { saved = localStorage.getItem('vl') || 'en'; } catch (e) {}
     if (saved !== 'zh') setLang(saved);
   }
   function lang() { return (h.lang || 'zh').slice(0, 2); }

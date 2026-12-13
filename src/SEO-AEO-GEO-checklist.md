@@ -14,7 +14,7 @@ Target: Johor Bahru first, Singapore second. Never Melaka or Kuala Lumpur.
 - [x] `sitemap.xml` lists the home page and all 7 articles
 - [x] `robots.txt` allows Googlebot, Bingbot, GPTBot, ClaudeBot, PerplexityBot, Google-Extended
 - [x] `llms.txt` summarises the business, key facts, pages and FAQ questions
-- [x] Separate URL per language: 中文 `/`, English `/en/`, Malay `/ms/`, text in the HTML (no JavaScript needed), each with its own title, description and canonical
+- [x] Separate URL per language: English `/` (main), 中文 `/zh/`, Malay `/ms/`, text in the HTML (no JavaScript needed), each with its own title, description and canonical
 - [x] hreflang links (zh, en, ms, x-default) on every page and in `sitemap.xml`
 - [x] FAQPage JSON-LD in all three languages; Article JSON-LD per language with Vivien as author (Person)
 - [x] Visible author line and updated date on every article

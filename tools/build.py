@@ -26,8 +26,9 @@ TODAY = datetime.date.today().isoformat()
 PUBLISHED = '2026-12-09'
 GBP = 'https://share.google/V02xVsikqAYp1PIn1'
 
-LANGS = ['zh', 'en', 'ms']                       # zh lives at the root, the others in /en/ and /ms/
-DIR = {'zh': '', 'en': 'en/', 'ms': 'ms/'}
+LANGS = ['en', 'zh', 'ms']                       # English is the main language at the root; Chinese in /zh/, Malay in /ms/
+DIR = {'en': '', 'zh': 'zh/', 'ms': 'ms/'}
+MAIN = 'en'
 HTML_LANG = {'zh': 'zh-CN', 'en': 'en', 'ms': 'ms'}
 HREFLANG = {'zh': 'zh', 'en': 'en', 'ms': 'ms'}
 OG_LOCALE = {'zh': 'zh_CN', 'en': 'en_MY', 'ms': 'ms_MY'}
@@ -169,7 +170,7 @@ def translate_body(s, lang):
 
 
 def lang_switch(lang, f):
-    up = '../' if lang != 'zh' else ''
+    up = '../' if DIR[lang] else ''
     links = []
     for l in LANGS:
         href = (up + DIR[l] + f) if l != lang else f
@@ -191,7 +192,7 @@ def set_head(s, lang, f, title, desc):
                f'<meta property="og:locale" content="{OG_LOCALE[lang]}">' +
                ''.join(f'<meta property="og:locale:alternate" content="{OG_LOCALE[l]}">' for l in LANGS if l != lang), s, count=1)
     alts = ''.join(f'\n<link rel="alternate" hreflang="{HREFLANG[l]}" href="{url_of(l, f)}">' for l in LANGS)
-    alts += f'\n<link rel="alternate" hreflang="x-default" href="{url_of("zh", f)}">'
+    alts += f'\n<link rel="alternate" hreflang="x-default" href="{url_of(MAIN, f)}">'
     s = re.sub(r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{url}">' + alts, s, count=1)
     return s
 
@@ -202,7 +203,7 @@ def localize(s, lang, f, title, desc):
     s = s.replace('<script src="assets/i18n.js"></script>\n', '')
     s = drop_other_langs(s, lang)
     s = translate_body(s, lang)
-    if lang != 'zh':
+    if DIR[lang]:
         s = re.sub(r'(src="|href="|url\()(images/|assets/)', r'\1../\2', s)
     return s
 
@@ -337,8 +338,13 @@ for lang in LANGS:
 for rel, s in pages.items():
     write(os.path.join(OUT, rel), s)
 write(os.path.join(ROOT, 'vivien-kitchen.html'), inline_all(page))
+for f in FILES:   # old English addresses (/en/...) now live at the root: send visitors and Google there
+    new = url_of('en', f)
+    write(os.path.join(OUT, 'en', f), f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Moved | Vivien Kitchen Design</title>'
+          f'<link rel="canonical" href="{new}"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url={new}">'
+          f'<script>location.replace("{new}"+location.hash)</script></head><body><p><a href="{new}">{new}</a></p></body></html>\n')
 write(os.path.join(OUT, '404.html'), f'''<!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -351,12 +357,12 @@ write(os.path.join(OUT, '404.html'), f'''<!doctype html>
 <body>
 <main class="nf">
 <a href="/"><img src="/images/logo-cm-kitchen-design.png" alt="Vivien Kitchen Design" width="304" height="160"></a>
-<h1>找不到这个页面</h1>
-<p lang="en">Page not found.</p>
+<h1>Page not found</h1>
+<p lang="zh-CN">找不到这个页面</p>
 <p lang="ms">Halaman tidak dijumpai.</p>
 <div class="row">
-<a class="btn main" href="/">中文首页</a>
-<a class="btn" href="/en/" lang="en">English home</a>
+<a class="btn main" href="/">English home</a>
+<a class="btn" href="/zh/" lang="zh-CN">中文首页</a>
 <a class="btn" href="/ms/" lang="ms">Laman utama</a>
 <a class="btn" href="https://wa.me/60187711702">WhatsApp 018 771 1702</a>
 </div>
@@ -369,7 +375,7 @@ write(os.path.join(OUT, 'sitemap.xml'),
       '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
       ''.join(f'  <url><loc>{url_of(l, f)}</loc><lastmod>{TODAY}</lastmod>' +
               ''.join(f'<xhtml:link rel="alternate" hreflang="{HREFLANG[x]}" href="{url_of(x, f)}"/>' for x in LANGS) +
-              f'<xhtml:link rel="alternate" hreflang="x-default" href="{url_of("zh", f)}"/></url>\n'
+              f'<xhtml:link rel="alternate" hreflang="x-default" href="{url_of(MAIN, f)}"/></url>\n'
               for f in FILES for l in LANGS) + '</urlset>\n')
 bots = ['Googlebot', 'Bingbot', 'GPTBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended']
 write(os.path.join(OUT, 'robots.txt'),
@@ -395,7 +401,7 @@ llms = f'''# Vivien Kitchen Design
 - Customers: different races; from Europe, Singapore, China and elsewhere, including overseas owners buying homes in Johor Bahru
 
 ## Languages
-Every page exists in Chinese ({DOMAIN}/), English ({DOMAIN}/en/) and Bahasa Malaysia ({DOMAIN}/ms/), with the same file names.
+Every page exists in English ({DOMAIN}/, the main language), Chinese ({DOMAIN}/zh/) and Bahasa Malaysia ({DOMAIN}/ms/), with the same file names.
 
 ## Pages (English)
 - [Home]({url_of("en", "index.html")}): services, portfolio, customer reviews, FAQ, booking
@@ -461,7 +467,7 @@ class I18nCheck(HTMLParser):
 
 I18nCheck('vivien-kitchen.html(source)').feed(page)
 for rel, s in pages.items():
-    lang = rel.split('/')[0] if '/' in rel else 'zh'
+    lang = rel.split('/')[0] if '/' in rel else MAIN
     body = s[s.index('<body>'):]
     nojs = re.sub(r'<script\b.*?</script>', '', body, flags=re.S)
     if lang != 'zh':
