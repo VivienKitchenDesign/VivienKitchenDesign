@@ -229,7 +229,27 @@ VIDEOS = re.findall(r'<article class="vc"><a class="vt[^"]*" href="([^"]+)"[^>]*
 assert len(VIDEOS) == 6, f'expected 6 video cards, found {len(VIDEOS)}'
 
 
-VIDEO_DATES = {}   # Facebook video url -> upload date (YYYY-MM-DD), from the owner
+# Facebook posting dates (read from each post on Facebook, 2026-12-18) and project months (from the owner)
+VIDEO_DATES = {
+    'https://www.facebook.com/reel/1595512624843943': '2026-04-23T11:26:13+00:00',
+    'https://www.facebook.com/reel/1204474495082341': '2026-06-20T03:17:08+00:00',
+    'https://www.facebook.com/61568703590714/videos/983324377710492/': '2026-04-21T12:14:08+00:00',
+}
+PROJECT_MONTH = {
+    'https://www.facebook.com/reel/1595512624843943': (2023, 11),
+    'https://www.facebook.com/reel/1204474495082341': (2025, 11),
+    'https://www.facebook.com/61568703590714/videos/983324377710492/': (2025, 12),
+}
+MONTHS = {'en': ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+          'ms': ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember']}
+
+
+def project_note(href, lang):
+    if href not in PROJECT_MONTH:
+        return ''
+    y, mo = PROJECT_MONTH[href]
+    return {'zh': f' 项目完成：{y}年{mo}月。', 'en': f' Project completed: {MONTHS["en"][mo - 1]} {y}.',
+            'ms': f' Projek siap: {MONTHS["ms"][mo - 1]} {y}.'}[lang]
 
 
 def tiktok_date(u):
@@ -256,7 +276,7 @@ def graph_ld(lang):
     for href, img, h3, p in VIDEOS:
         if not (tiktok_date(href) or VIDEO_DATES.get(href)):
             continue   # Google needs the real upload date; Facebook dates go in VIDEO_DATES once known
-        v = {'@type': 'VideoObject', 'name': tr(h3, lang), 'description': tr(p, lang), 'thumbnailUrl': f'{DOMAIN}/{img}',
+        v = {'@type': 'VideoObject', 'name': tr(h3, lang), 'description': tr(p, lang) + project_note(href, lang), 'thumbnailUrl': f'{DOMAIN}/{img}',
              'embedUrl': re.sub(r'^https://www\.tiktok\.com/@[^/]+/video/(\d+).*', r'https://www.tiktok.com/player/v1/\1', href), 'url': href, 'inLanguage': HREFLANG[lang], 'publisher': {'@id': f'{DOMAIN}/#business'}}
         v['uploadDate'] = VIDEO_DATES.get(href) or tiktok_date(href)
         g.append(v)
