@@ -4,6 +4,16 @@
   var d = document, h = d.documentElement;
   var WA = 'https://wa.me/60187711702';
 
+  /* ---------- Section background photos load just before they scroll into view ---------- */
+  var bgs = d.querySelectorAll('[data-bg]');
+  function showBg(e) { e.style.backgroundImage = 'url(' + e.getAttribute('data-bg') + ')'; e.removeAttribute('data-bg'); }
+  if ('IntersectionObserver' in window) {
+    var bio = new IntersectionObserver(function (es) {
+      es.forEach(function (x) { if (x.isIntersecting) { showBg(x.target); bio.unobserve(x.target); } });
+    }, { rootMargin: '800px 0px' });
+    bgs.forEach(function (e) { bio.observe(e); });
+  } else { bgs.forEach(showBg); }
+
   /* ---------- Language switcher (中文 / English / Malay) ---------- */
   var T = window.T || {}, IX = { en: 0, ms: 1 }, LG = { zh: 'zh-CN', en: 'en', ms: 'ms' };
   var PRE = { zh: '观看视频：', en: 'Watch video: ', ms: 'Tonton video: ' };

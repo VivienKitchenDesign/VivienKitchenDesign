@@ -66,6 +66,40 @@ ARTICLES = [
      'Whole-home custom cabinets in Johor Bahru planned to your budget: kitchen, wardrobe, shoe cabinet, TV console and vanity in honeycomb aluminium. Singapore owners welcome.'),
 ]
 FILE = {a[0]: a[1] for a in ARTICLES}
+
+# Search titles (shown in Google, kept short so they are not cut off) and descriptions, per language.
+# English descriptions are in ARTICLES; titles get " | Vivien Kitchen Design" added.
+SEO = {
+    'honeycomb': {'en': 'Honeycomb Aluminium Kitchen Cabinets JB', 'ms': 'Kabinet Dapur Aluminium Honeycomb JB',
+                  'zh': '新山蜂巢铝橱柜：为什么更适合马来西亚厨房',
+                  'ms_d': 'Mengapa kabinet dapur aluminium honeycomb sesuai untuk dapur Malaysia yang lembap: kalis air, tahan anai-anai dan bebas formaldehid. Panduan dari Vivien Kitchen Design, Johor Bahru.',
+                  'zh_d': '为什么蜂巢铝橱柜更适合马来西亚潮湿的厨房？防水、不怕白蚁、不含甲醛。新山 Vivien Kitchen Design 带你认识它的结构、优点和选购重点。'},
+    'bespoke': {'en': 'First-Time Kitchen Cabinet Guide JB', 'ms': 'Panduan Kabinet Dapur Tersuai untuk Pemula',
+                'zh': '第一次装修厨房？新山橱柜定制指南',
+                'ms_d': 'Kali pertama mengubah suai dapur di Johor Bahru atau Singapura? Apa yang perlu disediakan, proses biasa dan kesilapan lazim semasa menempah kabinet dapur tersuai.',
+                'zh_d': '第一次在新山或新加坡装修厨房？定制橱柜前要准备什么、一般流程怎么走、常见错误有哪些，一篇看懂。'},
+    'layout': {'en': 'Kitchen Layout & Workflow Planning JB', 'ms': 'Perancangan Susun Atur Dapur JB',
+               'zh': '新山厨房动线规划：煮饭更顺手更省力',
+               'ms_d': 'Rancang dapur yang mudah digunakan: segi tiga kerja, simpanan di tempat yang betul, lampu dan soket. Panduan susun atur untuk rumah di Johor Bahru dan Singapura.',
+               'zh_d': '让厨房更好用：工作三角、收纳位置、灯光和插座怎么规划。适合新山与新加坡住家的厨房动线指南。'},
+    'worktop': {'en': 'Kitchen Worktop & Cabinet Colour Guide', 'ms': 'Panduan Warna Permukaan Meja & Kabinet Dapur',
+                'zh': '厨房台面与橱柜配色指南：耐看不过时',
+                'ms_d': 'Cara memilih bahan permukaan meja dan warna kabinet dapur yang kekal bergaya, dengan formula warna yang selamat. Panduan untuk pemilik rumah di Johor Bahru dan Singapura.',
+                'zh_d': '厨房台面材质和柜门颜色怎么选才耐看不过时？几个安全的配色方向，帮新山和新加坡屋主更有把握地选择。'},
+    'jb': {'en': 'Kitchen Cabinets for Foreign Buyers in JB', 'ms': 'Kabinet Dapur untuk Pembeli Asing di JB',
+           'zh': '外国人在新山买房：橱柜怎样安心做',
+           'ms_d': 'Membeli hartanah di Johor Bahru dari luar negara? Cara syarikat kabinet dapur kilang terus mengurus reka bentuk jarak jauh, sebut harga yang jelas dan pemasangan.',
+           'zh_d': '在海外买了新山的房子？直营工厂橱柜公司怎样处理远程设计、清楚报价和安装，让外国屋主也能安心。'},
+    'sg': {'en': 'Singapore HDB Kitchen Cabinets: Beams & Pipes', 'ms': 'Kabinet Dapur HDB Singapura: Alang & Paip',
+           'zh': '新加坡 HDB 厨房橱柜：横梁与水管怎么设计',
+           'ms_d': 'Mereka bentuk kabinet dapur HDB di Singapura di sekitar alang, paip gas dan paip air: ukur dahulu, sembunyikan paip dengan panel akses dan guna bahan kalis air.',
+           'zh_d': '新加坡 HDB 厨房常有横梁、煤气管和水管。先测量、把管线藏好并留检修口、选用防水材料，橱柜才整齐好用。'},
+    'cus': {'en': 'Custom Wardrobe, Shoe Cabinet & TV Console JB', 'ms': 'Almari Pakaian, Kabinet Kasut & Konsol TV JB',
+            'zh': '新山全屋定制：衣柜、鞋柜、电视柜、浴室柜',
+            'ms_d': 'Kabinet tersuai seluruh rumah di Johor Bahru mengikut bajet: dapur, almari pakaian, kabinet kasut, konsol TV dan vanity dalam aluminium honeycomb. Pemilik Singapura dialu-alukan.',
+            'zh_d': '新山全屋定制，按预算一起规划：厨房、衣柜、鞋柜、电视柜和浴室柜，都可以用蜂巢铝材料量身打造。也欢迎新加坡屋主。'},
+}
+RELATED = {'zh': '相关文章', 'en': 'Related guides', 'ms': 'Panduan berkaitan'}
 FILES = ['index.html'] + [a[1] for a in ARTICLES]
 BANNED = [r'Melaka', r'Malacca', r'马六甲', r'Kuala Lumpur', r'吉隆坡', r'\bKL\b', r'Seremban', r'芙蓉']
 CJK = re.compile(r'[㐀-鿿＀-￯　-〿]')
@@ -204,7 +238,8 @@ def localize(s, lang, f, title, desc):
     s = drop_other_langs(s, lang)
     s = translate_body(s, lang)
     if DIR[lang]:
-        s = re.sub(r'(src="|href="|url\()(images/|assets/)', r'\1../\2', s)
+        s = re.sub(r'(src="|href="|url\(|data-bg=")(images/|assets/)', r'\1../\2', s)
+        s = re.sub(r'srcset="[^"]*"', lambda m: m.group(0).replace('images/', '../images/'), s)
     return s
 
 
@@ -335,9 +370,8 @@ def article_page(aid, fname, seo_title, desc_en, lang):
     a = to_home(a.replace(first, backs + h1 + ledes + bylines).replace(' hidden>', '>', 1))
     titles = {l: strip_tags(t) for l, _, _, t, _ in heads}
     ledes_txt = {l: strip_tags(p) for l, _, _, _, p in heads}
-    title = {'zh': f'{titles["zh"]}｜Vivien Kitchen Design', 'en': f'{seo_title} | Vivien Kitchen Design',
-             'ms': f'{titles["ms"]} | Vivien Kitchen Design'}[lang]
-    desc = desc_en if lang == 'en' else first_sentences(ledes_txt[lang], 150 if lang == 'ms' else 90)
+    title = SEO[aid][lang] + ('｜' if lang == 'zh' else ' | ') + 'Vivien Kitchen Design'
+    desc = desc_en if lang == 'en' else SEO[aid][lang + '_d']
     url = url_of(lang, fname)
     img = re.search(r'<img class="aimg" src="([^"]+)"', a).group(1)
     org = 'Vivien Kitchen Design'
@@ -362,7 +396,10 @@ def article_page(aid, fname, seo_title, desc_en, lang):
     s = HEAD_ART.replace('{img}', f'{DOMAIN}/{img}') \
         .replace('{ld_article}', json.dumps(ld_article, ensure_ascii=False)) \
         .replace('{ld_crumb}', json.dumps(ld_crumb, ensure_ascii=False))
-    s += to_home(header) + '\n<main id="top">\n' + a + '\n</main>\n' + to_home(footer)
+    related = ''.join(f'<div class="lg" data-l="{l}"><aside class="related" aria-label="{RELATED[l]}"><h2>{RELATED[l]}</h2><ul>' +
+                      ''.join(f'<li><a href="{f}">{html.escape(art_title(k, l), False)}</a></li>' for k, f, _, _ in ARTICLES if k != aid) +
+                      '</ul></aside></div>' for l in LANGS)
+    s += to_home(header) + '\n<main id="top">\n' + a + '\n' + related + '\n</main>\n' + to_home(footer)
     s += '\n<a class="fab" id="fab" href="index.html#appointment">预约咨询</a>\n'
     s += '<script src="assets/site.js"></script>\n</body>\n</html>\n'
     return localize(s, lang, fname, title, desc)
@@ -380,7 +417,8 @@ def inline_all(s):
         if p not in cache:
             cache[p] = f'data:{mimetypes.guess_type(p)[0]};base64,' + base64.b64encode(open(os.path.join(SRC, p), 'rb').read()).decode()
         return m.group(1) + cache[p]
-    return re.sub(r'(src="|url\(|href=")(images/[\w.-]+)', data_uri, s)
+    s = re.sub(r' srcset="[^"]*" sizes="[^"]*"', '', s)   # the single file carries one copy of each picture
+    return re.sub(r'(src="|url\(|href="|data-bg=")(images/[\w.-]+)', data_uri, s)
 
 
 # ---------------- write site ----------------
