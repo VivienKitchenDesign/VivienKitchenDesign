@@ -237,6 +237,8 @@ def localize(s, lang, f, title, desc):
     s = s.replace('<script src="assets/i18n.js"></script>\n', '')
     s = drop_other_langs(s, lang)
     s = translate_body(s, lang)
+    # link to folders (/, /zh/, /ms/) rather than .../index.html, so Google sees one address per home page
+    s = re.sub(r'href="((?:\.\./)?(?:zh/|ms/)?)index\.html', lambda m: 'href="' + (m.group(1) or './'), s)
     if DIR[lang]:
         s = re.sub(r'(src="|href="|url\(|data-bg=")(images/|assets/)', r'\1../\2', s)
         s = re.sub(r'srcset="[^"]*"', lambda m: m.group(0).replace('images/', '../images/'), s)

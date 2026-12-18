@@ -111,6 +111,8 @@ with sync_playwright() as p:
                 continue
             path, _, anchor = href.partition('#')
             target = posixpath.normpath(posixpath.join(posixpath.dirname(rel), path)) if path else rel
+            if path.endswith('/'):
+                target = 'index.html' if target == '.' else target + '/index.html'
             if target not in ids:
                 fail(f'{rel}: link to missing page {href}')
             elif anchor and anchor not in ids[target]:
@@ -123,7 +125,7 @@ with sync_playwright() as p:
             pg.goto(f'{BASE}/vivien-site/{rel}')
             pg.click(f'.lang a:has-text("{label}")')
             pg.wait_for_load_state('load')
-            want = f'/vivien-site/{"" if lang == "en" else lang + "/"}{name}'
+            want = f'/vivien-site/{"" if lang == "en" else lang + "/"}{"" if name == "index.html" else name}'
             if not pg.url.endswith(want) or pg.evaluate('document.documentElement.lang').split('-')[0] != lang:
                 fail(f'{rel}: {label} link went to {pg.url}')
     # service card + back link (English)
@@ -134,7 +136,7 @@ with sync_playwright() as p:
         fail(f'English service card went to {pg.url}')
     pg.click('a.back')
     pg.wait_for_load_state('load')
-    if not pg.url.endswith('/vivien-site/index.html#services'):
+    if not pg.url.endswith('/vivien-site/#services'):
         fail(f'English back link went to {pg.url}')
 
     # ---- form -> WhatsApp (English page) ----
