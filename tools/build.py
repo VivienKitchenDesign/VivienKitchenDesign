@@ -223,9 +223,50 @@ home_src = link_files(page.replace(articles_block, '\n'))
 TT = re.search(r'<title>(.*?)</title>', page).group(1)
 
 
+tr = lambda zh, lang: zh if lang == 'zh' else T[html.unescape(zh)][IX[lang]]
+art_title = lambda aid, lang: strip_tags(re.search(r'<h2 class="at">(.*?)</h2>', art_html[aid].split(f'data-l="{lang}"')[1]).group(1))
+VIDEOS = re.findall(r'<article class="vc"><a class="vt[^"]*" href="([^"]+)"[^>]*><img src="(images/[^"]+)"[^>]*></a><div class="vi"><span>[^<]*</span><h3>(.*?)</h3><p>(.*?)</p>', page)
+assert len(VIDEOS) == 6, f'expected 6 video cards, found {len(VIDEOS)}'
+
+
+VIDEO_DATES = {}   # Facebook video url -> upload date (YYYY-MM-DD), from the owner
+
+
+def tiktok_date(u):
+    m = re.search(r'tiktok\.com/.*/video/(\d+)', u)   # TikTok video ids start with the upload time
+    return datetime.datetime.fromtimestamp(int(m.group(1)) >> 32, datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S+00:00') if m else None
+
+
+def graph_ld(lang):
+    """Website, designer (Person), services and customer videos, all linked to the business by @id."""
+    home = url_of(lang, 'index.html')
+    g = [{'@type': 'WebSite', '@id': f'{DOMAIN}/#website', 'url': f'{DOMAIN}/', 'name': 'Vivien Kitchen Design',
+          'inLanguage': [HREFLANG[l] for l in LANGS], 'publisher': {'@id': f'{DOMAIN}/#business'}},
+         {'@type': 'Person', '@id': f'{DOMAIN}/#vivien', 'name': 'Vivien', 'jobTitle': 'Kitchen Designer',
+          'image': f'{DOMAIN}/images/designer-vivien.jpg', 'url': home + '#about',
+          'worksFor': {'@id': f'{DOMAIN}/#business'}, 'workLocation': {'@type': 'Place', 'name': 'Johor Bahru, Malaysia'},
+          'knowsAbout': ['Honeycomb aluminium kitchen cabinets', 'Kitchen design', 'Kitchen layout planning', 'Kitchen worktop and colour selection'],
+          'sameAs': ['https://www.tiktok.com/@vivien.ng97', 'https://www.facebook.com/profile.php?id=61568703590714']},
+         {'@type': 'HomeAndConstructionBusiness', '@id': f'{DOMAIN}/#business',
+          'hasOfferCatalog': {'@type': 'OfferCatalog', 'name': 'Kitchen cabinet services', 'itemListElement': [
+              {'@type': 'Offer', 'itemOffered': {'@type': 'Service', 'name': art_title(aid, lang), 'serviceType': seo,
+                                                 'url': url_of(lang, f), 'provider': {'@id': f'{DOMAIN}/#business'},
+                                                 'areaServed': [{'@type': 'AdministrativeArea', 'name': 'Johor'}, {'@type': 'Country', 'name': 'Singapore'}]}}
+              for aid, f, seo, _ in ARTICLES]}}]
+    for href, img, h3, p in VIDEOS:
+        if not (tiktok_date(href) or VIDEO_DATES.get(href)):
+            continue   # Google needs the real upload date; Facebook dates go in VIDEO_DATES once known
+        v = {'@type': 'VideoObject', 'name': tr(h3, lang), 'description': tr(p, lang), 'thumbnailUrl': f'{DOMAIN}/{img}',
+             'embedUrl': re.sub(r'^https://www\.tiktok\.com/@[^/]+/video/(\d+).*', r'https://www.tiktok.com/player/v1/\1', href), 'url': href, 'inLanguage': HREFLANG[lang], 'publisher': {'@id': f'{DOMAIN}/#business'}}
+        v['uploadDate'] = VIDEO_DATES.get(href) or tiktok_date(href)
+        g.append(v)
+    return '<script type="application/ld+json">' + json.dumps({'@context': 'https://schema.org', '@graph': g}, ensure_ascii=False) + '</script>\n'
+
+
 def home_page(lang):
     title = TT if lang == 'zh' else T[TT][IX[lang]]
     s = localize(home_src, lang, 'index.html', title, HOME_DESC[lang])
+    s = s.replace('</head>', graph_ld(lang) + '</head>', 1)
     if lang != 'zh':
         i = IX[lang]
         ld = {'@context': 'https://schema.org', '@type': 'FAQPage', 'inLanguage': lang, 'mainEntity': [
@@ -284,14 +325,14 @@ def article_page(aid, fname, seo_title, desc_en, lang):
         '@context': 'https://schema.org', '@type': 'Article',
         'headline': titles[lang][:110], 'description': desc, 'inLanguage': HREFLANG[lang],
         'image': f'{DOMAIN}/{img}', 'datePublished': PUBLISHED, 'dateModified': TODAY, 'mainEntityOfPage': url,
-        'author': {'@type': 'Person', 'name': 'Vivien', 'jobTitle': 'Kitchen Designer',
+        'author': {'@type': 'Person', '@id': f'{DOMAIN}/#vivien', 'name': 'Vivien', 'jobTitle': 'Kitchen Designer',
                    'url': url_of(lang, 'index.html') + '#about',
-                   'worksFor': {'@type': 'Organization', 'name': org, 'url': f'{DOMAIN}/'},
+                   'worksFor': {'@type': 'Organization', '@id': f'{DOMAIN}/#business', 'name': org, 'url': f'{DOMAIN}/'},
                    'knowsAbout': ['Honeycomb aluminium kitchen cabinets', 'Kitchen design', 'Kitchen layout planning'],
                    'sameAs': ['https://www.tiktok.com/@vivien.ng97', 'https://www.facebook.com/profile.php?id=61568703590714']},
-        'publisher': {'@type': 'Organization', 'name': org,
+        'publisher': {'@type': 'Organization', '@id': f'{DOMAIN}/#business', 'name': org,
                       'logo': {'@type': 'ImageObject', 'url': f'{DOMAIN}/images/logo-cm-kitchen-design.png'}},
-        'about': {'@type': 'HomeAndConstructionBusiness', 'name': org, 'telephone': '+60187711702', 'sameAs': [GBP],
+        'about': {'@type': 'HomeAndConstructionBusiness', '@id': f'{DOMAIN}/#business', 'name': org, 'telephone': '+60187711702', 'sameAs': [GBP],
                   'address': {'@type': 'PostalAddress', 'streetAddress': '121, Jalan Sentral 24, Taman Nusa Sentral',
                               'addressLocality': 'Iskandar Puteri', 'addressRegion': 'Johor', 'postalCode': '79100', 'addressCountry': 'MY'}},
     }
