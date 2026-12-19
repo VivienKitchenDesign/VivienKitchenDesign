@@ -61,6 +61,7 @@ window.T = {
   "顾客访谈 · 真实反馈": ["Customer Stories · Real Feedback", "Kisah Pelanggan · Maklum Balas Sebenar"],
   "聆听客户心声，了解他们从设计到安装的完整体验与真实评价。": ["Hear from our customers about their full experience from design to installation.", "Dengar pengalaman pelanggan kami dari reka bentuk hingga pemasangan."],
   "客户分享": ["Customer story", "Kongsi pelanggan"],
+  "查看项目 →": ["View project →", "Lihat projek →"],
   "智能收纳 · 极简美学": ["Smart Storage · Minimalist Beauty", "Simpanan Pintar · Keindahan Minimalis"],
   "功能布局与美感结合，适合日常生活的厨房空间。": ["Layout and aesthetics combined, ideal for everyday kitchen life.", "Susun atur dan estetik digabungkan, sesuai untuk kehidupan dapur harian."],
   "现代橱柜 · 细节质感": ["Modern Cabinets · Fine Details", "Kabinet Moden · Butiran Halus"],

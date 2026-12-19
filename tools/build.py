@@ -15,6 +15,10 @@ description, canonical URL and JSON-LD, and hreflang links to the other two vers
 """
 import base64, datetime, html, json, mimetypes, os, posixpath, re, shutil, sys, zipfile
 from html.parser import HTMLParser
+from urllib.parse import quote
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from projects import PROJECTS   # customer project pages (tools/projects.py)
 
 # ---- change this ONE line when the domain is final ----
 DOMAIN = 'https://movakd.com'
@@ -101,6 +105,8 @@ SEO = {
 }
 RELATED = {'zh': '相关文章', 'en': 'Related guides', 'ms': 'Panduan berkaitan'}
 FILES = ['index.html'] + [a[1] for a in ARTICLES]
+PROJECT_FILES = [p['file'] for p in PROJECTS]
+SITE_FILES = FILES + PROJECT_FILES      # everything in the sitemap (projects have no old /en/ address)
 BANNED = [r'Melaka', r'Malacca', r'马六甲', r'Kuala Lumpur', r'吉隆坡', r'\bKL\b', r'Seremban', r'芙蓉']
 CJK = re.compile(r'[㐀-鿿＀-￯　-〿]')
 
@@ -240,7 +246,7 @@ def localize(s, lang, f, title, desc):
     # link to folders (/, /zh/, /ms/) rather than .../index.html, so Google sees one address per home page
     s = re.sub(r'href="((?:\.\./)?(?:zh/|ms/)?)index\.html', lambda m: 'href="' + (m.group(1) or './'), s)
     if DIR[lang]:
-        s = re.sub(r'(src="|href="|url\(|data-bg=")(images/|assets/)', r'\1../\2', s)
+        s = re.sub(r'(src="|href="|url\(|data-bg="|poster=")(images/|assets/)', r'\1../\2', s)
         s = re.sub(r'srcset="[^"]*"', lambda m: m.group(0).replace('images/', '../images/'), s)
     return s
 
@@ -407,6 +413,69 @@ def article_page(aid, fname, seo_title, desc_en, lang):
     return localize(s, lang, fname, title, desc)
 
 
+# ---------------- customer project pages ----------------
+def project_page(pr, lang):
+    c, sid = pr[lang], pr['id']
+    esc = lambda x: html.escape(x, quote=False)
+    q = lambda x: html.escape(x, quote=True)
+
+    def img(name, alt, lazy=True, cls=''):
+        w, h = pr['img'][name]
+        return (f'<img{cls} src="images/project-{sid}-{name}.jpg" alt="{q(alt)}" width="{w}" height="{h}"'
+                + (' loading="lazy" decoding="async"' if lazy else ' fetchpriority="high"') + '>')
+
+    def fig(name, cap):
+        return f'<figure>{img(name, cap)}<figcaption>{esc(cap)}</figcaption></figure>'
+    ul = lambda items: '<ul>' + ''.join(f'<li>{esc(i)}</li>' for i in items) + '</ul>'
+    guide = f'<a href="{FILE["bespoke"]}">{esc(c["guide"])}</a>'
+    wa = 'https://wa.me/60187711702?text=' + quote(c['wa'])
+    v = pr['video']
+    body = (
+        f'<a class="back" href="index.html#testimonials">{esc(c["back"])}</a>'
+        f'<h1 class="at">{esc(c["h1"])}</h1><p class="lede">{esc(c["lede"])}</p>'
+        '<dl class="pfacts">' + ''.join(f'<div><dt>{esc(k)}</dt><dd>{esc(x)}</dd></div>' for k, x in c['facts']) + '</dl>'
+        + img('hero', c['hero_alt'], lazy=False, cls=' class="aimg"') +
+        f'<h2>{esc(c["brief_h"])}</h2>' + ''.join(f'<p>{esc(x)}</p>' for x in c['brief']) +
+        f'<h2>{esc(c["concept_h"])}</h2><p>{esc(c["concept"])}</p>' + ul(c['concept_list']) + f'<p>{esc(c["concept_end"])}</p>'
+        '<div class="pgal two">' + fig('side-a', c['side_a']) + fig('side-b', c['side_b']) + '</div>'
+        f'<h2>{esc(c["storage_h"])}</h2>' + ul(c['storage']) +
+        '<div class="pgal two">' + ''.join(fig(n, t) for n, t in c['gallery']) + '</div>'
+        f'<h2>{esc(c["ba_h"])}</h2><div class="pgal two">' + fig('before-1', c['before']) + fig('after', c['after']) + '</div>'
+        f'<h2>{esc(c["plan_h"])}</h2><p>{esc(c["plan"])}</p>'
+        f'<h2>{esc(c["video_h"])}</h2><figure class="pvid{" wide" if v["w"] > v["h"] else ""}"><video controls playsinline preload="none" '
+        f'poster="images/project-{sid}-{v["file"]}-poster.jpg" width="{v["w"]}" height="{v["h"]}">'
+        f'<source src="images/project-{sid}-{v["file"]}.mp4" type="video/mp4"></video><figcaption>{esc(c["video_cap"])}</figcaption></figure>'
+        '<div class="pgal one">' + fig('handover', c['handover']) + '</div>'
+        f'<h2>{esc(c["tips_h"])}</h2>' + ul(c['tips']) + f'<p>{esc(c["tips_end"]).replace("{guide}", guide)}</p>'
+        f'<div class="pcta"><h2>{esc(c["cta_h"])}</h2><p>{esc(c["cta"])}</p>'
+        f'<a class="btn main" href="{wa}" target="_blank" rel="noopener">{esc(c["cta_btn"])}</a></div>'
+        f'<aside class="related" aria-label="{q(c["related_h"])}"><h2>{esc(c["related_h"])}</h2><ul>'
+        + ''.join(f'<li><a href="{FILE[k]}">{esc(art_title(k, lang))}</a></li>' for k in pr['related']) + '</ul></aside>'
+    )
+    title = c['seo'] + ('｜' if lang == 'zh' else ' | ') + 'Vivien Kitchen Design'
+    url = url_of(lang, pr['file'])
+    biz = {'@type': 'HomeAndConstructionBusiness', '@id': f'{DOMAIN}/#business', 'name': 'Vivien Kitchen Design'}
+    ld = {'@context': 'https://schema.org', '@type': 'Article', 'headline': c['h1'][:110], 'description': c['desc'],
+          'inLanguage': HREFLANG[lang], 'mainEntityOfPage': url, 'datePublished': TODAY, 'dateModified': TODAY,
+          'image': [f'{DOMAIN}/images/project-{sid}-{n}.jpg' for n in ('hero', 'side-a', 'side-b', 'after')],
+          'author': {'@type': 'Person', '@id': f'{DOMAIN}/#vivien', 'name': 'Vivien'}, 'publisher': biz, 'about': biz,
+          'contentLocation': {'@type': 'Place', 'name': pr['place']}}
+    ld_video = {'@context': 'https://schema.org', '@type': 'VideoObject', 'name': c['video_name'], 'description': c['video_cap'],
+                'uploadDate': TODAY, 'duration': f'PT{v["seconds"]}S',
+                'thumbnailUrl': f'{DOMAIN}/images/project-{sid}-{v["file"]}-poster.jpg',
+                'contentUrl': f'{DOMAIN}/images/project-{sid}-{v["file"]}.mp4', 'publisher': biz}
+    ld_crumb = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+        {'@type': 'ListItem', 'position': 1, 'name': HOME_NAME[lang], 'item': url_of(lang, 'index.html')},
+        {'@type': 'ListItem', 'position': 2, 'name': c['h1'], 'item': url}]}
+    s = HEAD_ART.replace('{img}', f'{DOMAIN}/images/project-{sid}-hero.jpg') \
+        .replace('{ld_article}', json.dumps(ld, ensure_ascii=False) + '</script>\n<script type="application/ld+json">' + json.dumps(ld_video, ensure_ascii=False)) \
+        .replace('{ld_crumb}', json.dumps(ld_crumb, ensure_ascii=False))
+    s += to_home(header) + f'\n<main id="top">\n<article class="art proj"><div class="ar">{body}</div></article>\n</main>\n' + to_home(footer)
+    s += '\n<a class="fab" id="fab" href="index.html#appointment">预约咨询</a>\n'
+    s += '<script src="assets/site.js"></script>\n</body>\n</html>\n'
+    return localize(s, lang, pr['file'], title, c['desc'])
+
+
 # ---------------- single-file version (keeps the JavaScript language switch) ----------------
 def inline_all(s):
     s = s.replace('<link rel="stylesheet" href="assets/site.css">', '<style>\n' + read('assets/site.css') + '</style>')
@@ -419,6 +488,8 @@ def inline_all(s):
         if p not in cache:
             cache[p] = f'data:{mimetypes.guess_type(p)[0]};base64,' + base64.b64encode(open(os.path.join(SRC, p), 'rb').read()).decode()
         return m.group(1) + cache[p]
+    for f in PROJECT_FILES:   # project pages only exist on the website
+        s = s.replace(f'href="{f}"', f'href="{DOMAIN}/{f}"')
     s = re.sub(r' srcset="[^"]*" sizes="[^"]*"', '', s)   # the single file carries one copy of each picture
     return re.sub(r'(src="|url\(|href="|data-bg=")(images/[\w.-]+)', data_uri, s)
 
@@ -436,6 +507,8 @@ for lang in LANGS:
     pages[DIR[lang] + 'index.html'] = home_page(lang)
     for aid, fname, seo, desc in ARTICLES:
         pages[DIR[lang] + fname] = article_page(aid, fname, seo, desc, lang)
+    for pr in PROJECTS:
+        pages[DIR[lang] + pr['file']] = project_page(pr, lang)
 for rel, s in pages.items():
     write(os.path.join(OUT, rel), s)
 write(os.path.join(ROOT, 'vivien-kitchen.html'), inline_all(page))
@@ -477,7 +550,7 @@ write(os.path.join(OUT, 'sitemap.xml'),
       ''.join(f'  <url><loc>{url_of(l, f)}</loc><lastmod>{TODAY}</lastmod>' +
               ''.join(f'<xhtml:link rel="alternate" hreflang="{HREFLANG[x]}" href="{url_of(x, f)}"/>' for x in LANGS) +
               f'<xhtml:link rel="alternate" hreflang="x-default" href="{url_of(MAIN, f)}"/></url>\n'
-              for f in FILES for l in LANGS) + '</urlset>\n')
+              for f in SITE_FILES for l in LANGS) + '</urlset>\n')
 bots = ['Googlebot', 'Bingbot', 'GPTBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended']
 write(os.path.join(OUT, 'robots.txt'),
       ''.join(f'User-agent: {b}\nAllow: /\n\n' for b in bots) + f'User-agent: *\nAllow: /\n\nSitemap: {DOMAIN}/sitemap.xml\n')
@@ -507,6 +580,8 @@ Every page exists in English ({DOMAIN}/, the main language), Chinese ({DOMAIN}/z
 ## Pages (English)
 - [Home]({url_of("en", "index.html")}): services, portfolio, customer reviews, FAQ, booking
 ''' + ''.join(f'- [{art_en_title(a[0])}]({url_of("en", a[1])})\n' for a in ARTICLES) + '''
+## Customer projects
+''' + ''.join(f'- [{p["en"]["h1"]}]({url_of("en", p["file"])})\n' for p in PROJECTS) + '''
 ## Frequently asked questions
 ''' + ''.join(f'- {en(q)}\n' for q, _ in faq) + f'''
 ## Social

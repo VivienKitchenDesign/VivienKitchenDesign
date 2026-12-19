@@ -53,7 +53,7 @@
 
   /* ---------- Portfolio filter + lightbox ---------- */
   var lb = d.getElementById('lb'), lbc = d.getElementById('lbc');
-  var mi = [].slice.call(d.querySelectorAll('.mi')), ti = [].slice.call(d.querySelectorAll('.ti'));
+  var mi = [].slice.call(d.querySelectorAll('.mi')), ti = [].slice.call(d.querySelectorAll('button.ti'));
   d.querySelectorAll('.tab').forEach(function (b) {
     b.onclick = function () {
       d.querySelectorAll('.tab').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
