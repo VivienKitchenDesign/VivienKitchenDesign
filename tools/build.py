@@ -427,26 +427,34 @@ def project_page(pr, lang):
     def fig(name, cap):
         return f'<figure>{img(name, cap)}<figcaption>{esc(cap)}</figcaption></figure>'
     ul = lambda items: '<ul>' + ''.join(f'<li>{esc(i)}</li>' for i in items) + '</ul>'
-    guide = f'<a href="{FILE["bespoke"]}">{esc(c["guide"])}</a>'
+    gal = lambda figs: '<div class="pgal two">' + ''.join(fig(n, t) for n, t in figs) + '</div>' if figs else ''
+    paras = lambda xs: ''.join(f'<p>{esc(x)}</p>' for x in ([xs] if isinstance(xs, str) else xs))
+    has = lambda k: bool(c.get(k))
     wa = 'https://wa.me/60187711702?text=' + quote(c['wa'])
     v = pr['video']
+    wide = v['w'] > v['h']   # a vertical video sits next to the photo with the homeowner, so the page stays short
+    video = (f'<figure class="pvid{" wide" if wide else ""}"><video controls playsinline preload="none" '
+             f'poster="images/project-{sid}-{v["file"]}-poster.jpg" width="{v["w"]}" height="{v["h"]}">'
+             f'<source src="images/project-{sid}-{v["file"]}.mp4" type="video/mp4"></video><figcaption>{esc(c["video_cap"])}</figcaption></figure>')
+    # optional parts: a project shows only the sections it has text for
+    concept_figs = c.get('concept_figs') or [('side-a', c['side_a']), ('side-b', c['side_b'])]
+    ba_figs = c.get('ba_figs') or [('before-1', c['before']), ('after', c['after'])]
     body = (
         f'<a class="back" href="index.html#testimonials">{esc(c["back"])}</a>'
         f'<h1 class="at">{esc(c["h1"])}</h1><p class="lede">{esc(c["lede"])}</p>'
         '<dl class="pfacts">' + ''.join(f'<div><dt>{esc(k)}</dt><dd>{esc(x)}</dd></div>' for k, x in c['facts']) + '</dl>'
         + img('hero', c['hero_alt'], lazy=False, cls=' class="aimg"') +
-        f'<h2>{esc(c["brief_h"])}</h2>' + ''.join(f'<p>{esc(x)}</p>' for x in c['brief']) +
-        f'<h2>{esc(c["concept_h"])}</h2><p>{esc(c["concept"])}</p>' + ul(c['concept_list']) + f'<p>{esc(c["concept_end"])}</p>'
-        '<div class="pgal two">' + fig('side-a', c['side_a']) + fig('side-b', c['side_b']) + '</div>'
-        f'<h2>{esc(c["storage_h"])}</h2>' + ul(c['storage']) +
-        '<div class="pgal two">' + ''.join(fig(n, t) for n, t in c['gallery']) + '</div>'
-        f'<h2>{esc(c["ba_h"])}</h2><div class="pgal two">' + fig('before-1', c['before']) + fig('after', c['after']) + '</div>'
-        f'<h2>{esc(c["plan_h"])}</h2><p>{esc(c["plan"])}</p>'
-        f'<h2>{esc(c["video_h"])}</h2><figure class="pvid{" wide" if v["w"] > v["h"] else ""}"><video controls playsinline preload="none" '
-        f'poster="images/project-{sid}-{v["file"]}-poster.jpg" width="{v["w"]}" height="{v["h"]}">'
-        f'<source src="images/project-{sid}-{v["file"]}.mp4" type="video/mp4"></video><figcaption>{esc(c["video_cap"])}</figcaption></figure>'
-        '<div class="pgal one">' + fig('handover', c['handover']) + '</div>'
-        f'<h2>{esc(c["tips_h"])}</h2>' + ul(c['tips']) + f'<p>{esc(c["tips_end"]).replace("{guide}", guide)}</p>'
+        f'<h2>{esc(c["brief_h"])}</h2>' + paras(c['brief']) +
+        f'<h2>{esc(c["concept_h"])}</h2>' + paras(c['concept']) + ul(c['concept_list']) + paras(c.get('concept_end', [])) +
+        gal(concept_figs) +
+        f'<h2>{esc(c["storage_h"])}</h2>' + ul(c['storage']) + gal(c['gallery']) +
+        f'<h2>{esc(c["ba_h"])}</h2>' + gal(ba_figs) +
+        (f'<h2>{esc(c["plan_h"])}</h2>' + paras(c['plan']) + (ul(c['plan_list']) if has('plan_list') else '') + gal(c.get('plan_figs'))
+         if has('plan_h') else '') +
+        f'<h2>{esc(c["video_h"])}</h2>' + (video + '<div class="pgal one">' + fig('handover', c['handover']) + '</div>' if wide
+                                            else '<div class="pduo">' + video + fig('handover', c['handover']) + '</div>') +
+        (f'<h2>{esc(c["tips_h"])}</h2>' + ul(c['tips']) +
+         f'<p>{esc(c["tips_end"]).replace("{guide}", f"""<a href="{FILE['bespoke']}">{esc(c['guide'])}</a>""")}</p>' if has('tips_h') else '') +
         f'<div class="pcta"><h2>{esc(c["cta_h"])}</h2><p>{esc(c["cta"])}</p>'
         f'<a class="btn main" href="{wa}" target="_blank" rel="noopener">{esc(c["cta_btn"])}</a></div>'
         f'<aside class="related" aria-label="{q(c["related_h"])}"><h2>{esc(c["related_h"])}</h2><ul>'
@@ -457,7 +465,7 @@ def project_page(pr, lang):
     biz = {'@type': 'HomeAndConstructionBusiness', '@id': f'{DOMAIN}/#business', 'name': 'Vivien Kitchen Design'}
     ld = {'@context': 'https://schema.org', '@type': 'Article', 'headline': c['h1'][:110], 'description': c['desc'],
           'inLanguage': HREFLANG[lang], 'mainEntityOfPage': url, 'datePublished': TODAY, 'dateModified': TODAY,
-          'image': [f'{DOMAIN}/images/project-{sid}-{n}.jpg' for n in ('hero', 'side-a', 'side-b', 'after')],
+          'image': [f'{DOMAIN}/images/project-{sid}-{n}.jpg' for n in list(pr['img'])[:4] if n != 'tour-poster'],
           'author': {'@type': 'Person', '@id': f'{DOMAIN}/#vivien', 'name': 'Vivien'}, 'publisher': biz, 'about': biz,
           'contentLocation': {'@type': 'Place', 'name': pr['place']}}
     ld_video = {'@context': 'https://schema.org', '@type': 'VideoObject', 'name': c['video_name'], 'description': c['video_cap'],

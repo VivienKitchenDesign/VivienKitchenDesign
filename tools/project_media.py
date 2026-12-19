@@ -31,6 +31,20 @@ PROJECTS = {
         ('15.jpeg', 'tall-unit', None, 1200),
         ('25.jpeg', 'handover', None, 1200),
     ], [('V01.mp4', 'tour', 8)]),   # (video, output name, second used as the cover picture)
+    'Eko Tropika Masai': ('eko', [
+        ('17.jpg', 'hero', None, 1600),
+        ('21.jpg', 'stone', None, 1200),
+        ('01.jpg', 'tall-unit', None, 1200),
+        ('40.jpg', 'dish-rack', None, 1200),
+        ('26.jpg', 'drawers', None, 1200),
+        ('29.jpg', 'pull-out', None, 1200),
+        ('24.jpg', 'glass', None, 1200),
+        ('Photo from vivien cm kitchen design', 'before-1', None, 1200),
+        ('16.jpg', 'after', None, 1200),
+        ('Photo from vivien cm kitchen design (4)', 'marking', None, 1200),
+        ('Photo from vivien cm kitchen design (7)', 'tiling', None, 1200),
+        ('41.jpg', 'handover', None, 1280, 'tall'),   # 9:16, shown next to the vertical video
+    ], [('V01.mp4', 'tour', 3)]),
 }
 
 
@@ -63,7 +77,7 @@ def frame(video, sec):
 def main(project):
     short, photos, videos = PROJECTS[project]
     src = os.path.join(RAW, project)
-    for name, out, crop, longest in photos:
+    for name, out, crop, longest, *shape in photos:
         if '@' in name:
             v, sec = name.split('@')
             im = frame(os.path.join(src, v), float(sec))
@@ -72,8 +86,12 @@ def main(project):
         if crop:
             w, h = im.size
             im = im.crop((round(crop[0] * w), round(crop[1] * h), round(crop[2] * w), round(crop[3] * h)))
-        if out != 'hero':   # page shows these at 3:4; crop here so the watermark is never cut off
-            w, h = im.size
+        w, h = im.size   # crop to the shape the page shows (hero 16:9, others 3:4) so the watermark is never cut off
+        if out == 'hero':
+            im = ImageOps.fit(im, (w, w * 9 // 16) if w * 9 <= h * 16 else (h * 16 // 9, h))
+        elif shape == ['tall']:
+            im = ImageOps.fit(im, (w, w * 16 // 9) if w * 16 <= h * 9 else (h * 9 // 16, h))
+        else:
             im = ImageOps.fit(im, (w, w * 4 // 3) if w * 4 <= h * 3 else (h * 3 // 4, h))
         im.thumbnail((longest, longest), Image.LANCZOS)
         path = os.path.join(OUT, f'project-{short}-{out}.jpg')
