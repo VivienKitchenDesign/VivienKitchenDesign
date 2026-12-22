@@ -17,6 +17,8 @@ import base64, datetime, html, json, mimetypes, os, posixpath, re, shutil, sys, 
 from html.parser import HTMLParser
 from urllib.parse import quote
 
+from PIL import Image
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from projects import PROJECTS   # customer project pages (tools/projects.py)
 
@@ -26,6 +28,7 @@ DOMAIN = 'https://movakd.com'
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src')
 OUT = os.path.join(ROOT, 'vivien-site')
+PROJECTS_PUBLISHED = '2026-12-21'   # both project pages and their videos went live on this day
 TODAY = datetime.date.today().isoformat()
 PUBLISHED = '2026-12-09'
 GBP = 'https://share.google/V02xVsikqAYp1PIn1'
@@ -106,7 +109,7 @@ SEO = {
 RELATED = {'zh': '相关文章', 'en': 'Related guides', 'ms': 'Panduan berkaitan'}
 FILES = ['index.html'] + [a[1] for a in ARTICLES]
 PROJECT_FILES = [p['file'] for p in PROJECTS]
-SITE_FILES = FILES + PROJECT_FILES      # everything in the sitemap (projects have no old /en/ address)
+SITE_FILES = FILES + PROJECT_FILES   # everything in the sitemap (projects have no old /en/ address)
 BANNED = [r'Melaka', r'Malacca', r'马六甲', r'Kuala Lumpur', r'吉隆坡', r'\bKL\b', r'Seremban', r'芙蓉']
 CJK = re.compile(r'[㐀-鿿＀-￯　-〿]')
 
@@ -261,6 +264,25 @@ def first_sentences(text, limit=160):
     return out.strip()
 
 
+# service names for the Service schema (short names; the article titles are longer)
+SERVICES = {
+    'honeycomb': {'en': 'Honeycomb aluminium kitchen cabinets', 'zh': '蜂巢铝厨房橱柜', 'ms': 'Kabinet dapur aluminium honeycomb'},
+    'bespoke': {'en': 'Bespoke kitchen cabinet design', 'zh': '厨房橱柜量身定制设计', 'ms': 'Reka bentuk kabinet dapur tempahan'},
+    'layout': {'en': 'Kitchen layout and workflow planning', 'zh': '厨房空间与动线规划', 'ms': 'Perancangan susun atur dan aliran kerja dapur'},
+    'worktop': {'en': 'Kitchen worktop and colour selection', 'zh': '厨房台面与配色搭配', 'ms': 'Pemilihan permukaan dan warna dapur'},
+    'jb': {'en': 'Kitchen cabinets for overseas homeowners in Johor Bahru', 'zh': '新山海外屋主厨房橱柜', 'ms': 'Kabinet dapur untuk pemilik rumah luar negara di Johor Bahru'},
+    'sg': {'en': 'Kitchen cabinets for Singapore HDB homes', 'zh': '新加坡组屋厨房橱柜', 'ms': 'Kabinet dapur untuk rumah HDB Singapura'},
+    'cus': {'en': 'Custom wardrobes, shoe cabinets, TV consoles and vanities', 'zh': '定制衣柜、鞋柜、电视柜与浴室柜', 'ms': 'Almari pakaian, kabinet kasut, kabinet TV dan kabinet bilik air tempahan'},
+}
+
+
+def service_ld(aid, f, lang, desc):
+    url = url_of(lang, f)
+    areas = [{'@type': 'City', 'name': 'Johor Bahru'}, {'@type': 'AdministrativeArea', 'name': 'Johor'}, {'@type': 'Country', 'name': 'Singapore'}]
+    return {'@type': 'Service', '@id': url + '#service', 'name': SERVICES[aid][lang], 'serviceType': SERVICES[aid]['en'], 'description': desc, 'url': url,
+            'provider': {'@id': f'{DOMAIN}/#business'}, 'areaServed': areas[2:] if aid == 'sg' else areas[:2] if aid == 'jb' else areas}
+
+
 # ---------------- home pages ----------------
 home_src = link_files(page.replace(articles_block, '\n'))
 TT = re.search(r'<title>(.*?)</title>', page).group(1)
@@ -307,20 +329,20 @@ def graph_ld(lang):
           'inLanguage': [HREFLANG[l] for l in LANGS], 'publisher': {'@id': f'{DOMAIN}/#business'}},
          {'@type': 'Person', '@id': f'{DOMAIN}/#vivien', 'name': 'Vivien', 'jobTitle': 'Kitchen Designer',
           'image': f'{DOMAIN}/images/designer-vivien.jpg', 'url': home + '#about',
+          'description': 'Professional kitchen designer based in Johor Bahru (CM Kitchen Design), serving homeowners in Johor and Singapore with bespoke honeycomb aluminium cabinets.',
           'worksFor': {'@id': f'{DOMAIN}/#business'}, 'workLocation': {'@type': 'Place', 'name': 'Johor Bahru, Malaysia'},
           'knowsAbout': ['Honeycomb aluminium kitchen cabinets', 'Kitchen design', 'Kitchen layout planning', 'Kitchen worktop and colour selection'],
           'sameAs': ['https://www.tiktok.com/@vivien.ng97', 'https://www.facebook.com/profile.php?id=61568703590714']},
          {'@type': 'HomeAndConstructionBusiness', '@id': f'{DOMAIN}/#business',
           'hasOfferCatalog': {'@type': 'OfferCatalog', 'name': 'Kitchen cabinet services', 'itemListElement': [
-              {'@type': 'Offer', 'itemOffered': {'@type': 'Service', 'name': art_title(aid, lang), 'serviceType': seo,
-                                                 'url': url_of(lang, f), 'provider': {'@id': f'{DOMAIN}/#business'},
-                                                 'areaServed': [{'@type': 'AdministrativeArea', 'name': 'Johor'}, {'@type': 'Country', 'name': 'Singapore'}]}}
-              for aid, f, seo, _ in ARTICLES]}}]
+              {'@type': 'Offer', 'itemOffered': service_ld(aid, f, lang, desc if lang == 'en' else SEO[aid][lang + '_d'])}
+              for aid, f, _, desc in ARTICLES]}}]
     for href, img, h3, p in VIDEOS:
         if not (tiktok_date(href) or VIDEO_DATES.get(href)):
             continue   # Google needs the real upload date; Facebook dates go in VIDEO_DATES once known
         v = {'@type': 'VideoObject', 'name': tr(h3, lang), 'description': tr(p, lang) + project_note(href, lang), 'thumbnailUrl': f'{DOMAIN}/{img}',
-             'embedUrl': re.sub(r'^https://www\.tiktok\.com/@[^/]+/video/(\d+).*', r'https://www.tiktok.com/player/v1/\1', href), 'url': href, 'inLanguage': HREFLANG[lang], 'publisher': {'@id': f'{DOMAIN}/#business'}}
+             'embedUrl': re.sub(r'^https://www\.tiktok\.com/@[^/]+/video/(\d+).*', r'https://www.tiktok.com/player/v1/\1', href) if 'tiktok' in href
+             else 'https://www.facebook.com/plugins/video.php?href=' + quote(href, safe=''), 'url': href, 'inLanguage': HREFLANG[lang], 'publisher': {'@id': f'{DOMAIN}/#business'}}
         v['uploadDate'] = VIDEO_DATES.get(href) or tiktok_date(href)
         g.append(v)
     return '<script type="application/ld+json">' + json.dumps({'@context': 'https://schema.org', '@graph': g}, ensure_ascii=False) + '</script>\n'
@@ -329,7 +351,7 @@ def graph_ld(lang):
 def home_page(lang):
     title = TT if lang == 'zh' else T[TT][IX[lang]]
     s = localize(home_src, lang, 'index.html', title, HOME_DESC[lang])
-    s = s.replace('</head>', graph_ld(lang) + '</head>', 1)
+    s = s.replace('</head>', graph_ld(lang) + "<script>if(!location.hash)document.documentElement.classList.add('fast')</script>\n</head>", 1)
     if lang != 'zh':
         i = IX[lang]
         ld = {'@context': 'https://schema.org', '@type': 'FAQPage', 'inLanguage': lang, 'mainEntity': [
@@ -402,7 +424,8 @@ def article_page(aid, fname, seo_title, desc_en, lang):
         {'@type': 'ListItem', 'position': 1, 'name': HOME_NAME[lang], 'item': url_of(lang, 'index.html')},
         {'@type': 'ListItem', 'position': 2, 'name': titles[lang], 'item': url}]}
     s = HEAD_ART.replace('{img}', f'{DOMAIN}/{img}') \
-        .replace('{ld_article}', json.dumps(ld_article, ensure_ascii=False)) \
+        .replace('{ld_article}', json.dumps(ld_article, ensure_ascii=False) + '</script>\n<script type="application/ld+json">'
+                 + json.dumps({'@context': 'https://schema.org', **service_ld(aid, fname, lang, desc)}, ensure_ascii=False)) \
         .replace('{ld_crumb}', json.dumps(ld_crumb, ensure_ascii=False))
     related = ''.join(f'<div class="lg" data-l="{l}"><aside class="related" aria-label="{RELATED[l]}"><h2>{RELATED[l]}</h2><ul>' +
                       ''.join(f'<li><a href="{f}">{html.escape(art_title(k, l), False)}</a></li>' for k, f, _, _ in ARTICLES if k != aid) +
@@ -464,12 +487,12 @@ def project_page(pr, lang):
     url = url_of(lang, pr['file'])
     biz = {'@type': 'HomeAndConstructionBusiness', '@id': f'{DOMAIN}/#business', 'name': 'Vivien Kitchen Design'}
     ld = {'@context': 'https://schema.org', '@type': 'Article', 'headline': c['h1'][:110], 'description': c['desc'],
-          'inLanguage': HREFLANG[lang], 'mainEntityOfPage': url, 'datePublished': TODAY, 'dateModified': TODAY,
+          'inLanguage': HREFLANG[lang], 'mainEntityOfPage': url, 'datePublished': PROJECTS_PUBLISHED, 'dateModified': TODAY,
           'image': [f'{DOMAIN}/images/project-{sid}-{n}.jpg' for n in list(pr['img'])[:4] if n != 'tour-poster'],
           'author': {'@type': 'Person', '@id': f'{DOMAIN}/#vivien', 'name': 'Vivien'}, 'publisher': biz, 'about': biz,
           'contentLocation': {'@type': 'Place', 'name': pr['place']}}
     ld_video = {'@context': 'https://schema.org', '@type': 'VideoObject', 'name': c['video_name'], 'description': c['video_cap'],
-                'uploadDate': TODAY, 'duration': f'PT{v["seconds"]}S',
+                'uploadDate': PROJECTS_PUBLISHED + 'T12:00:00+08:00', 'url': url, 'inLanguage': HREFLANG[lang], 'duration': f'PT{v["seconds"]}S',
                 'thumbnailUrl': f'{DOMAIN}/images/project-{sid}-{v["file"]}-poster.jpg',
                 'contentUrl': f'{DOMAIN}/images/project-{sid}-{v["file"]}.mp4', 'publisher': biz}
     ld_crumb = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
@@ -502,6 +525,74 @@ def inline_all(s):
     return re.sub(r'(src="|url\(|href="|data-bg=")(images/[\w.-]+)', data_uri, s)
 
 
+# ---------------- pictures: WebP copies in several widths, so phones download small files ----------------
+WEBP_CACHE = os.path.join(ROOT, '.webp-cache')   # converted once, reused by the next build
+os.makedirs(WEBP_CACHE, exist_ok=True)
+IMG_SIZES = [   # how wide each picture is shown (file name start, sizes attribute)
+    ('logo-', '152px'), ('brands-', '160px'), ('hero-', '(max-width:760px) 150vw, 100vw'), ('project-teb2-handover', '(max-width:760px) 92vw, 420px'), ('designer-', '(max-width:860px) 92vw, 560px'),
+    ('service-', '(max-width:640px) 92vw, 300px'), ('portfolio-', '(max-width:640px) 92vw, (max-width:1000px) 46vw, 380px'),
+    ('video-', '(max-width:640px) 92vw, 380px'), ('testimonials-', '(max-width:640px) 92vw, 300px'),
+    ('project-', '(max-width:760px) 46vw, 400px')]
+WIDTHS = (320, 480, 640, 800, 1200, 1800)
+made = {}
+
+
+def webp(name):
+    """[(width, file name)] of the WebP copies of images/<name>; only those smaller than the original are used."""
+    if name in made:
+        return made[name]
+    src, stem = os.path.join(SRC, 'images', name), os.path.splitext(name)[0]
+    size = os.path.getsize(src)
+    out = []
+    with Image.open(src) as im:
+        full = im.width
+        for w in [x for x in WIDTHS if x < full * 0.9] + [full]:
+            fn = f'{stem}-{w}w.webp'
+            cached = os.path.join(WEBP_CACHE, f'{int(os.path.getmtime(src))}-{size}-{fn}')
+            if not os.path.exists(cached):
+                pic = im.convert('RGBA' if im.mode in ('RGBA', 'LA', 'P') else 'RGB')
+                if w != full:
+                    pic = pic.resize((w, round(im.height * w / full)), Image.LANCZOS)
+                pic.save(cached, 'WEBP', quality=80, method=6)
+            if os.path.getsize(cached) < size:
+                out.append((w, fn))
+                shutil.copy(cached, os.path.join(OUT, 'images', fn))
+    made[name] = out
+    return out
+
+
+ALT_MORE = {   # fuller picture descriptions; the short titles stay as the visible captions
+    'portfolio-': {'en': '{}: custom cabinets by Vivien Kitchen Design', 'zh': '{}，Vivien Kitchen Design 定制橱柜', 'ms': '{}: kabinet tempahan oleh Vivien Kitchen Design'},
+    'testimonials-': {'en': 'Vivien with the homeowner in the finished kitchen, {}, Johor', 'zh': 'Vivien 与屋主在完工的厨房合影：{}', 'ms': 'Vivien bersama pemilik rumah di dapur yang siap, {}, Johor'},
+    'video-': {'en': 'Customer interview video: {}', 'zh': '顾客访谈视频：{}', 'ms': 'Video temu bual pelanggan: {}'},
+    'service-': {'en': '{}, Vivien Kitchen Design', 'zh': '{}，Vivien Kitchen Design', 'ms': '{}, Vivien Kitchen Design'},
+}
+
+
+def pictures(s, lang):
+    def one(m):
+        tag, pre, name = m.group(0), m.group(1), m.group(2)
+        for k, v in ALT_MORE.items():
+            if name.startswith(k):
+                tag = re.sub(r'alt="([^"]*)"', lambda a: 'alt="' + v[lang].format(a.group(1)) + '"', tag, count=1)
+        files = webp(name)
+        if not files:
+            return tag
+        tag = re.sub(r' (?:srcset|sizes)="[^"]*"', '', tag)
+        sizes = next(v for k, v in IMG_SIZES if name.startswith(k))
+        if 'class="aimg"' in tag:
+            sizes = '(max-width:860px) 94vw, 820px'
+        if 'loading="lazy"' in tag and 'decoding=' not in tag:
+            tag = tag[:-1] + ' decoding="async">'
+        return tag[:-1] + ' srcset="' + ', '.join(f'{pre}{f} {w}w' for w, f in files) + f'" sizes="{sizes}">'
+    s = re.sub(r'<img\b[^>]*?src="((?:\.\./)?images/)([\w.-]+)"[^>]*>', one, s)
+
+    def full(m):   # section backgrounds and video covers: one WebP copy
+        files = webp(m.group(3))
+        return m.group(1) + m.group(2) + (files[-1][1] if files else m.group(3)) + '"'
+    return re.sub(r'((?:data-bg|poster)=")((?:\.\./)?images/)([\w.-]+)"', full, s)
+
+
 # ---------------- write site ----------------
 if os.path.isdir(OUT):
     shutil.rmtree(OUT)
@@ -518,7 +609,7 @@ for lang in LANGS:
     for pr in PROJECTS:
         pages[DIR[lang] + pr['file']] = project_page(pr, lang)
 for rel, s in pages.items():
-    write(os.path.join(OUT, rel), s)
+    write(os.path.join(OUT, rel), pictures(s, rel.split('/')[0] if '/' in rel else 'en'))
 write(os.path.join(ROOT, 'vivien-kitchen.html'), inline_all(page))
 for f in FILES:   # old English addresses (/en/...) now live at the root: send visitors and Google there
     new = url_of('en', f)
@@ -553,11 +644,27 @@ write(os.path.join(OUT, '404.html'), f'''<!doctype html>
 </html>
 ''')
 
+def sitemap_media(l, f):
+    """The page's own pictures, and the video on project pages, for Google Images and Google Video."""
+    page_html = pages[DIR[l] + f]
+    names = dict.fromkeys(re.findall(r'<img\b[^>]*?src="(?:\.\./)?images/((?!logo-|brands-)[\w.-]+)"', page_html))
+    out = ''.join(f'<image:image><image:loc>{DOMAIN}/images/{n}</image:loc></image:image>' for n in names)
+    for pr in PROJECTS:
+        if pr['file'] == f:
+            c, v = pr[l], pr['video']
+            base = f'{DOMAIN}/images/project-{pr["id"]}-{v["file"]}'
+            out += (f'<video:video><video:thumbnail_loc>{base}-poster.jpg</video:thumbnail_loc><video:title>{html.escape(c["video_name"])}</video:title>'
+                    f'<video:description>{html.escape(c["video_cap"])}</video:description><video:content_loc>{base}.mp4</video:content_loc>'
+                    f'<video:duration>{v["seconds"]}</video:duration><video:publication_date>{PROJECTS_PUBLISHED}</video:publication_date></video:video>')
+    return out
+
+
 write(os.path.join(OUT, 'sitemap.xml'),
-      '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
+      '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" '
+      'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">\n' +
       ''.join(f'  <url><loc>{url_of(l, f)}</loc><lastmod>{TODAY}</lastmod>' +
               ''.join(f'<xhtml:link rel="alternate" hreflang="{HREFLANG[x]}" href="{url_of(x, f)}"/>' for x in LANGS) +
-              f'<xhtml:link rel="alternate" hreflang="x-default" href="{url_of(MAIN, f)}"/></url>\n'
+              f'<xhtml:link rel="alternate" hreflang="x-default" href="{url_of(MAIN, f)}"/>{sitemap_media(l, f)}</url>\n'
               for f in SITE_FILES for l in LANGS) + '</urlset>\n')
 bots = ['Googlebot', 'Bingbot', 'GPTBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended']
 write(os.path.join(OUT, 'robots.txt'),
@@ -589,7 +696,7 @@ Every page exists in English ({DOMAIN}/, the main language), Chinese ({DOMAIN}/z
 - [Home]({url_of("en", "index.html")}): services, portfolio, customer reviews, FAQ, booking
 ''' + ''.join(f'- [{art_en_title(a[0])}]({url_of("en", a[1])})\n' for a in ARTICLES) + '''
 ## Customer projects
-''' + ''.join(f'- [{p["en"]["h1"]}]({url_of("en", p["file"])})\n' for p in PROJECTS) + '''
+''' + ''.join(f'- [{p["en"]["h1"]}]({url_of("en", p["file"])})\n' for p in PROJECTS) + f'''
 ## Frequently asked questions
 ''' + ''.join(f'- {en(q)}\n' for q, _ in faq) + f'''
 ## Social

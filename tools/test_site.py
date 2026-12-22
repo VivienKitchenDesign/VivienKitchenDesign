@@ -11,6 +11,7 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, 'vivien-site')
 SHOTS = sys.argv[1] if len(sys.argv) > 1 else None
+PART = os.environ.get('PART', '')   # '390', '1280' or 'links' runs one part, so the three can run side by side; empty = all
 fails = []
 
 
@@ -48,6 +49,7 @@ VISIBLE_CJK = '''() => {
 
 
 def common_checks(pg, tag, lang, errors):
+    pg.add_style_tag(content='section{content-visibility:visible!important}')   # check every section, also those not laid out yet
     if pg.evaluate('document.documentElement.lang').split('-')[0] != lang:
         fail(f'{tag}: html lang is {pg.evaluate("document.documentElement.lang")}')
     sw = pg.evaluate('[document.documentElement.scrollWidth, document.documentElement.clientWidth]')
@@ -68,7 +70,7 @@ def common_checks(pg, tag, lang, errors):
 
 with sync_playwright() as p:
     br = p.chromium.launch()
-    for width in (390, 1280):
+    for width in [w for w in (390, 1280) if PART in ('', str(w))]:
         ctx = br.new_context(viewport={'width': width, 'height': 860}, reduced_motion='reduce')
         pg = ctx.new_page()
         errors = []
@@ -90,6 +92,11 @@ with sync_playwright() as p:
                 pg.wait_for_timeout(150)
                 common_checks(pg, f'single{h} @{width} {lang}', lang, errors)
         ctx.close()
+
+    if PART in ('390', '1280'):   # this part only covers one width
+        print('FAILED' if fails else f'Part {PART} passed.')
+        br.close()
+        sys.exit(1 if fails else 0)
 
     # ---- links, anchors, wa.me, tel ----
     ctx = br.new_context(viewport={'width': 1280, 'height': 860})

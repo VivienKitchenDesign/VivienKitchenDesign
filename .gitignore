@@ -4,3 +4,6 @@ __pycache__/
 *.pyc
 project-photos/
 .claude/
+preview-3d-planner/
+.webp-cache/
+private/

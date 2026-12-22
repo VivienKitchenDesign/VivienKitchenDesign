@@ -4,6 +4,13 @@
   var d = document, h = d.documentElement;
   var WA = 'https://wa.me/60187711702';
 
+  /* ---------- Home page: lay out the rest of the page once the first screen is up, or at the first touch ---------- */
+  var full = function () { d.documentElement.classList.remove('fast'); };
+  if (d.documentElement.classList.contains('fast')) {
+    window.addEventListener('load', function () { setTimeout(full, 300); });
+    ['pointerdown', 'click', 'keydown', 'wheel', 'touchstart'].forEach(function (n) { d.addEventListener(n, full, { capture: true, once: true, passive: true }); });
+  }
+
   /* ---------- Section background photos load just before they scroll into view ---------- */
   var bgs = d.querySelectorAll('[data-bg]');
   function showBg(e) { e.style.backgroundImage = 'url(' + e.getAttribute('data-bg') + ')'; e.removeAttribute('data-bg'); }
@@ -64,7 +71,7 @@
     var cur = [], ix = 0;
     var show = function () {
       var i = cur[ix], img = i.querySelector('img').cloneNode(true);
-      img.removeAttribute('loading'); img.removeAttribute('style');
+      ['loading', 'style', 'srcset', 'sizes'].forEach(function (a) { img.removeAttribute(a); });   // enlarged: the full-size original
       lbc.replaceChildren(img);
       var b = i.querySelector('.ov b,.cap b'), g = i.querySelector('.ov i');
       d.getElementById('lbn').textContent = b ? b.textContent : '';

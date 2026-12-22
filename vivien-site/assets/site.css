@@ -360,3 +360,5 @@ a.ti{text-decoration:none}
 .proj .pcta h2{margin-top:0}
 .proj .related{padding-left:0;padding-right:0}
 @media (max-width:640px){.proj .pfacts{grid-template-columns:repeat(2,1fr)}.proj .pgal{gap:10px}}
+/* home page: until the first screen is up, the sections below it are not laid out yet (class "fast", removed by site.js) */
+.fast .hero~section{content-visibility:auto;contain-intrinsic-size:auto 900px}
