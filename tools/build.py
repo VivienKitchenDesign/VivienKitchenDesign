@@ -44,8 +44,8 @@ IX = {'en': 0, 'ms': 1}
 HOME_NAME = {'zh': '首页', 'en': 'Home', 'ms': 'Laman Utama'}
 HOME_DESC = {
     'zh': 'Vivien Kitchen Design（Vivien 铝橱设计）：新山直营工厂蜂巢铝橱柜，木纹质感，防水、耐用、不怕白蚁、不含甲醛。服务新山与新加坡，免费咨询与第一版设计建议。',
-    'en': 'Vivien Kitchen Design: direct-factory honeycomb aluminium kitchen cabinets in Johor Bahru, with a wood-grain feel, waterproof, termite-proof and formaldehyde-free. Serving Johor Bahru and Singapore. Free consultation.',
-    'ms': 'Vivien Kitchen Design (CM Kitchen Design): kabinet dapur aluminium honeycomb kilang terus di Johor Bahru, rasa urat kayu, kalis air, tahan anai-anai dan bebas formaldehid. Melayani Johor Bahru dan Singapura. Konsultasi percuma.',
+    'en': 'Kitchen designer in Johor Bahru (JB). Custom kitchen cabinets in honeycomb aluminium, direct from our factory: waterproof, termite-proof, formaldehyde-free. Serving Johor and Singapore. Free consultation.',
+    'ms': 'Kontraktor kabinet dapur di JB: kabinet dapur aluminium honeycomb terus dari kilang, kalis air, tahan anai-anai dan bebas formaldehid. Melayani Johor Bahru dan Singapura. Konsultasi percuma.',
 }
 
 # (route id, file name, English SEO title, English meta description)
@@ -89,7 +89,7 @@ SEO = {
                'zh': '新山厨房动线规划：煮饭更顺手更省力',
                'ms_d': 'Rancang dapur yang mudah digunakan: segi tiga kerja, simpanan di tempat yang betul, lampu dan soket. Panduan susun atur untuk rumah di Johor Bahru dan Singapura.',
                'zh_d': '让厨房更好用：工作三角、收纳位置、灯光和插座怎么规划。适合新山与新加坡住家的厨房动线指南。'},
-    'worktop': {'en': 'Kitchen Worktop & Cabinet Colour Guide', 'ms': 'Panduan Warna Permukaan Meja & Kabinet Dapur',
+    'worktop': {'en': 'Kitchen Cabinet Top & Colour Guide JB', 'ms': 'Panduan Warna Permukaan Meja & Kabinet Dapur',
                 'zh': '厨房台面与橱柜配色指南：耐看不过时',
                 'ms_d': 'Cara memilih bahan permukaan meja dan warna kabinet dapur yang kekal bergaya, dengan formula warna yang selamat. Panduan untuk pemilik rumah di Johor Bahru dan Singapura.',
                 'zh_d': '厨房台面材质和柜门颜色怎么选才耐看不过时？几个安全的配色方向，帮新山和新加坡屋主更有把握地选择。'},
