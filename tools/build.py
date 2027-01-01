@@ -43,7 +43,7 @@ LABEL = {'zh': '中文', 'en': 'English', 'ms': 'Malay'}
 IX = {'en': 0, 'ms': 1}
 HOME_NAME = {'zh': '首页', 'en': 'Home', 'ms': 'Laman Utama'}
 HOME_DESC = {
-    'zh': 'Vivien Kitchen Design（Vivien 铝橱设计）：新山直营工厂蜂巢铝橱柜，木纹质感，防水、耐用、不怕白蚁、不含甲醛。服务新山与新加坡，免费咨询与第一版设计建议。',
+    'zh': 'Vivien Kitchen Design（Vivien 铝橱设计）：新山橱柜设计与定制厨房，直营工厂蜂巢铝橱柜，防水、耐用、不怕白蚁、不含甲醛。服务新山、柔佛各区与新加坡，免费咨询。',
     'en': 'Kitchen designer in Johor Bahru (JB). Custom kitchen cabinets in honeycomb aluminium, direct from our factory: waterproof, termite-proof, formaldehyde-free. Serving Johor and Singapore. Free consultation.',
     'ms': 'Kontraktor kabinet dapur di JB: kabinet dapur aluminium honeycomb terus dari kilang, kalis air, tahan anai-anai dan bebas formaldehid. Melayani Johor Bahru dan Singapura. Konsultasi percuma.',
 }

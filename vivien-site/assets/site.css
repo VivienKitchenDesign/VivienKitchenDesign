@@ -362,3 +362,4 @@ a.ti{text-decoration:none}
 @media (max-width:640px){.proj .pfacts{grid-template-columns:repeat(2,1fr)}.proj .pgal{gap:10px}}
 /* home page: until the first screen is up, the sections below it are not laid out yet (class "fast", removed by site.js) */
 .fast .hero~section{content-visibility:auto;contain-intrinsic-size:auto 900px}
+.lgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.lgrid a{display:block;border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--surface);color:inherit;text-decoration:none;transition:border-color .2s}.lgrid a:hover,.lgrid a:focus-visible{border-color:#111}.lgrid h3{margin:0 0 8px;font-size:18px}.lgrid p{margin:0;font-size:16px;color:#444}@media (max-width:760px){.lgrid{grid-template-columns:1fr}}
